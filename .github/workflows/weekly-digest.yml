@@ -19,6 +19,10 @@ on:
         required: false
         default: ""
 
+permissions:
+  contents: write
+  issues: write
+
 concurrency:
   group: weekly-digest
   cancel-in-progress: false
@@ -26,40 +30,69 @@ concurrency:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Up to 3 send tries ~20 minutes apart, plus the archive commit.
+    timeout-minutes: 60
+    env:
+      PREFLIGHT: ${{ github.event.schedule == '0 3 * * 1' }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          fetch-depth: 1
+
       - name: Trigger digest send
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           ONLY: ${{ inputs.only }}
           DEALS: ${{ inputs.deals || '1' }}
-          PREFLIGHT: ${{ github.event.schedule == '0 3 * * 1' }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           query=""
           if [ -n "${ONLY:-}" ]; then query="only=$(printf %s "$ONLY" | jq -sRr @uri)"; fi
           if [ "${DEALS:-}" = "1" ]; then query="${query:+$query&}deals=1"; fi
           query="${query:+$query&}picks=1"
-          if [ "${PREFLIGHT}" = "true" ]; then query="${query}&dry=1&html=1&asof=$(date -u -d '+2 days' +%F)"; fi
-          response=$(curl -fsS -X POST \
-            -H "Authorization: Bearer ${CRON_SECRET}" \
-            "https://theubudian.life/api/cron/weekly-digest?${query}")
-          # Keep the rendered sample as a file (not in the log) for the Reviewer.
           if [ "${PREFLIGHT}" = "true" ]; then
-            echo "${response}" | jq -r '.data.html // empty' > issue-preview.html
-            response=$(echo "${response}" | jq -c 'del(.data.html)')
-          fi
-          echo "Response: ${response}"
-          # A red run is the alarm.
-          if [ "${PREFLIGHT}" = "true" ]; then
-            # Preflight: fail if the coming issue would be thin (no deals, no picks and under 3 events).
-            echo "${response}" | jq -e '.data | ((.deals | length) > 0) or ((.picks | length) > 0) or (.events >= 3)' > /dev/null \
-              || { echo "::error::Coming issue is thin: ${response}"; exit 1; }
+            query="${query}&dry=1&html=1&asof=$(date -u -d '+2 days' +%F)"
+            tries=1
           else
-            # Send: fail if nobody got it, or more than 1 in 5 failed (a re-run that only skips duplicates is fine).
-            echo "${response}" | jq -e '.data | (.recipients == 0) or (.skipped_duplicate > 0 and .sent == 0) or (.sent > 0 and (.failed * 5) <= .recipients)' > /dev/null \
-              || { echo "::error::Weekly email problem: ${response}"; exit 1; }
+            # Keep one generic copy of the sent issue (no recipient, no unsubscribe token) for the archive.
+            query="${query}&copy=1"
+            tries=3
           fi
+
+          attempt_ok() {
+            response=$(curl -fsS -X POST \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              "https://theubudian.life/api/cron/weekly-digest?${query}") || { echo "send call failed (HTTP error or no answer)"; return 1; }
+            if [ "${PREFLIGHT}" = "true" ]; then
+              # Keep the rendered sample as a file (not in the log) for the Reviewer.
+              echo "${response}" | jq -r '.data.html // empty' > issue-preview.html
+              response=$(echo "${response}" | jq -c 'del(.data.html)')
+              echo "Response: ${response}"
+              # Preflight: fail if the coming issue would be thin (no deals, no picks and under 3 events).
+              echo "${response}" | jq -e '.data | ((.deals | length) > 0) or ((.picks | length) > 0) or (.events >= 3)' > /dev/null \
+                || { echo "::error::Coming issue is thin: ${response}"; return 1; }
+            else
+              # The archive copy goes to a file, never the log.
+              echo "${response}" | jq -c '.data' > send-result.json
+              echo "${response}" | jq -c '.data.copy // empty' > issue-copy.json
+              response=$(echo "${response}" | jq -c 'del(.data.copy)')
+              echo "Response: ${response}"
+              # Send: fail if nobody got it, or more than 1 in 5 failed (a re-run that only skips duplicates is fine).
+              echo "${response}" | jq -e '.data | (.recipients == 0) or (.skipped_duplicate > 0 and .sent == 0) or (.sent > 0 and (.failed * 5) <= .recipients)' > /dev/null \
+                || { echo "::error::Weekly email problem: ${response}"; return 1; }
+            fi
+            return 0
+          }
+
+          # The send is idempotent per address and week, so a retry never mails anyone twice.
+          # (11 and 18 Nov: HTTP 500 with Supabase paused, and nobody noticed.)
+          for i in $(seq 1 "$tries"); do
+            if attempt_ok; then exit 0; fi
+            if [ "$i" -lt "$tries" ]; then echo "Try $i of $tries failed; waiting 20 minutes."; sleep 1200; fi
+          done
+          exit 1
+
       - name: Keep the coming issue for the Reviewer
         if: ${{ github.event.schedule == '0 3 * * 1' }}
         uses: actions/upload-artifact@v4
@@ -67,3 +100,40 @@ jobs:
           name: coming-issue
           path: issue-preview.html
 
+      - name: Keep a copy of the sent issue
+        if: ${{ success() && github.event.schedule != '0 3 * * 1' && inputs.only == '' }}
+        run: |
+          set -euo pipefail
+          if [ ! -s issue-copy.json ]; then echo "No copy in the response; nothing to keep."; exit 0; fi
+          week=$(jq -r '.week' send-result.json)
+          mkdir -p digests/weekly
+          jq -n --slurpfile copy issue-copy.json --slurpfile result send-result.json \
+            '{week: $result[0].week, sentAt: (now | todate), subject: $copy[0].subject,
+              recipients: $result[0].recipients, sent: $result[0].sent, failed: $result[0].failed,
+              html: $copy[0].html}' > "digests/weekly/${week}.json"
+          git config user.name  "ubudian-bot"
+          git config user.email "ubudian-bot@users.noreply.github.com"
+          git add "digests/weekly/${week}.json"
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git commit -m "weekly issue copy: ${week} (auto)"
+          for n in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 10
+          done
+          echo "::warning::Could not push the issue copy"
+
+      - name: Open an issue when the send failed
+        if: ${{ failure() && github.event.schedule != '0 3 * * 1' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          title="Weekly email failed $(TZ=Asia/Makassar date +%F)"
+          if gh issue list --state open --search "\"$title\" in:title" --json title --jq '.[].title' | grep -qxF "$title"; then
+            echo "Issue already open."; exit 0
+          fi
+          gh issue create --title "$title" \
+            --body "The weekly email send failed after 3 tries over about 40 minutes. Run: ${RUN_URL}
+
+          The send is safe to run again (one email per address per week). Re-run the failed workflow once the cause is fixed. Earlier misses: 11 and 18 Nov 2026 (HTTP 500, Supabase paused)."
