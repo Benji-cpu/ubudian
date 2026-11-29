@@ -237,3 +237,9 @@ export function mapsHref(s: Pick<Special, "google_maps_url" | "venue_name" | "ve
   const q = [s.venue_name, s.venue_address || s.venue_area, "Ubud"].filter(Boolean).join(", ");
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 }
+
+/** The deal's photo when it has one (an https URL), else null: cards and pages then use their no-photo layout. */
+export function dealImageUrl(s: Pick<Special, "image_url">): string | null {
+  const url = s.image_url?.trim();
+  return url && /^https:\/\//i.test(url) && isSafeUrl(url) ? url : null;
+}

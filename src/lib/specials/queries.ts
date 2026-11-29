@@ -27,17 +27,25 @@ export async function readLiveSpecials(): Promise<Special[] | null> {
  * The database read, cached for 5 minutes per Bali date: a newly listed deal
  * shows within 5 minutes. Throws on error (never cached).
  */
+/**
+ * `specials.image_url` (an optional photo) does not exist yet. The read asks for it and, while the
+ * column is missing, falls back to the public columns and remembers that: so photos light up on
+ * their own once the column is added, with no code change.
+ */
+let imageColumnMissing = false;
+
 const readLiveSpecialRows = cachedRead(
   async (today: string): Promise<Special[]> => {
     const supabase = createAdminClient();
-    const { data, error } = await supabase
-      .from("specials")
-      .select(PUBLIC_SPECIAL_COLUMNS)
-      .eq("status", "live")
-      .gte("expires_on", today)
-      .order("venue_name");
-    if (error) throw new Error(error.message);
-    return (data ?? []) as Special[];
+    const read = (columns: string) =>
+      supabase.from("specials").select(columns).eq("status", "live").gte("expires_on", today).order("venue_name");
+    let res = await read(imageColumnMissing ? PUBLIC_SPECIAL_COLUMNS : `${PUBLIC_SPECIAL_COLUMNS}, image_url`);
+    if (res.error && !imageColumnMissing && /image_url/i.test(res.error.message)) {
+      imageColumnMissing = true;
+      res = await read(PUBLIC_SPECIAL_COLUMNS);
+    }
+    if (res.error) throw new Error(res.error.message);
+    return (res.data ?? []) as unknown as Special[];
   },
   "live-specials-v1",
   { seconds: 300, tag: CACHE_TAGS.specials }

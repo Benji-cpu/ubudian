@@ -32,6 +32,7 @@ import {
   sharedCheckedLine,
   soonestFirst,
   venueInUbud,
+  dealImageUrl,
 } from "@/lib/specials/deal-page";
 import { isSafeUrl } from "@/lib/url-validation";
 import { SITE_URL } from "@/lib/constants";
@@ -84,6 +85,7 @@ export default async function DealPage({ params }: DealPageProps) {
 
   const venueName = deals[0].venue_name;
   const area = venueField(deals, "venue_area");
+  const photo = deals.map((d) => dealImageUrl(d)).find(Boolean) ?? null;
   const handle = venueField(deals, "instagram_handle")?.replace(/^@/, "") || null;
   const website = venueField(deals, "website_url");
   const directions = mapsHref({
@@ -135,6 +137,11 @@ export default async function DealPage({ params }: DealPageProps) {
             <MapPin className="h-4 w-4" aria-hidden />
             {area}
           </p>
+        ) : null}
+        {/* Photo slot: the first deal here with a photo (specials.image_url); no photo, no gap. */}
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt={venueName} className="mt-5 h-52 w-full rounded-xl object-cover sm:h-72" />
         ) : null}
       </section>
 

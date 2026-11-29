@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Clock, MapPin, Instagram, Globe, ArrowRight } from "lucide-react";
 import type { Special } from "@/types";
 import { formatDays, formatHours, formatIdr } from "@/lib/specials";
-import { mapsHref, savingPercent, savingText, venuePath } from "@/lib/specials/deal-page";
+import { dealImageUrl, mapsHref, savingPercent, savingText, venuePath } from "@/lib/specials/deal-page";
 
 export function SpecialCard({
   special,
@@ -21,9 +21,16 @@ export function SpecialCard({
   const price = saving ? null : formatIdr(special.price_idr);
   const handle = special.instagram_handle?.replace(/^@/, "");
   const page = venuePath(special.venue_name);
+  // Photo slot: used when the deal has one (specials.image_url); otherwise the card is text only, as before.
+  const photo = dealImageUrl(special);
 
   return (
-    <article className="rounded-xl border border-brand-gold/20 bg-card p-5 shadow-sm">
+    <article className="overflow-hidden rounded-xl border border-brand-gold/20 bg-card shadow-sm">
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photo} alt={`${special.venue_name}`} loading="lazy" className="h-40 w-full object-cover sm:h-44" />
+      ) : null}
+      <div className="p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-widest text-brand-terracotta">
@@ -101,6 +108,7 @@ export function SpecialCard({
           <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
       ) : null}
+      </div>
     </article>
   );
 }

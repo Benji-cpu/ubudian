@@ -742,4 +742,6 @@ export interface Special {
   confirmed_at: string;
   /** When the row last changed (the sitemap's date for the deal pages). */
   updated_at?: string;
+  /** Optional photo of the deal or venue (https URL). No such column exists yet: templates show it once specials.image_url does. */
+  image_url?: string | null;
 }
