@@ -262,6 +262,19 @@ describe("weekly subject, deal of the week and openers", () => {
     expect(pickDealOfTheWeek([hh])).toBeNull();
     expect(pickDealOfTheWeek([spa, deal({ title: "50% off brunch" })])?.title).toBe("50% off brunch");
   });
+  it("prefers a venue-confirmed deal for the deal of the week, even when a scraped one is stronger", () => {
+    const scrapedFree = deal({ id: "s", venue_name: "Scraped", title: "Free dessert", source: "scout" });
+    const confirmedPct = deal({ id: "c", venue_name: "Confirmed", title: "20% off massage", source: "form" });
+    expect(pickDealOfTheWeek([scrapedFree, confirmedPct])?.venue_name).toBe("Confirmed");
+    expect(pickDealOfTheWeek([scrapedFree])?.venue_name).toBe("Scraped");
+  });
+  it("says 'show this email' only for venue-confirmed deals; otherwise only the deal's own line, else nothing", () => {
+    expect(redeemLines(deal({ venue_name: "A", source: "scout", title: "Free tea" }))).toEqual([]);
+    expect(redeemLines(deal({ venue_name: "B", source: "seed", title: "Free tea", description: "Mention The Ubudian when you book." }))).toEqual([
+      "Mention The Ubudian when you book.",
+    ]);
+    expect(redeemLines(deal({ venue_name: "C", source: "form", title: "Free tea" }))).toEqual(["Show this email at C."]);
+  });
   it("adds the venue's own code line when it gave one", () => {
     const coded = deal({ venue_name: "Z", title: "Free tea", source: "form", description: "Book with code UBUD10 and get a free tea with every pot." });
     expect(redeemLines(coded).join(" ")).toContain("UBUD10");

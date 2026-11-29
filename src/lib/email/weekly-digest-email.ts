@@ -202,12 +202,13 @@ export function dealOfTheWeekHtml(s: Special, siteUrl: string): string {
     : "";
   const where = [s.venue_name, s.venue_area].filter(Boolean).map((v) => esc(v as string)).join(" · ");
   const when = [formatDays(s), formatIdr(s.price_idr)].filter(Boolean).join(" · ");
-  const how = redeemLines(s)
+  const lines = redeemLines(s);
+  const how = lines
     .map((line, i) => `<p style="margin:${i === 0 ? 0 : 4}px 0 0;font-size:15px;line-height:1.5;color:${GREEN};font-family:Georgia,serif;font-weight:bold;">${esc(line)}</p>`)
     .join("");
   // The blurb unless it only repeats the claim line shown below it.
   const rawBlurb = dealBlurb(s);
-  const claim = redeemLines(s).slice(1).join(" ");
+  const claim = lines.filter((l) => !l.startsWith("Show this email")).join(" ");
   const blurb = rawBlurb && !(claim && (claim.includes(rawBlurb) || rawBlurb.includes(claim))) ? rawBlurb : null;
   const link = `${siteUrl}${venuePath(s.venue_name) ?? "/deals"}`;
   return `
@@ -218,7 +219,7 @@ export function dealOfTheWeekHtml(s: Special, siteUrl: string): string {
       <a href="${link}" style="text-decoration:none;"><p style="margin:0;font-size:26px;line-height:1.25;color:${GREEN};font-family:Georgia,serif;font-weight:500;">${esc(dealTitle(s))}</p></a>
       <p style="margin:6px 0 0;font-size:15px;color:${CHARCOAL};font-family:Georgia,serif;">${where}${when ? ` · ${esc(when)}` : ""}</p>
       ${blurb ? `<p style="margin:8px 0 0;font-size:13px;line-height:1.5;color:${CHARCOAL};font-family:Georgia,serif;">${esc(blurb.length <= 180 ? blurb : `${blurb.slice(0, 179).trimEnd()}…`)}</p>` : ""}
-      <div style="margin-top:14px;padding-top:12px;border-top:1px solid ${GOLD}44;">${how}</div>
+      ${how ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid ${GOLD}44;">${how}</div>` : ""}
     </td></tr></table>
   </td></tr>`;
 }

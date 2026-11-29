@@ -295,15 +295,20 @@ function dealStrength(s: Special): number {
   return free + Math.max(percentOff(s), stated > 0 && stated < 100 ? stated : 0);
 }
 
-/** The strongest live deal of the issue (a free item, else the highest percentage); the venue's own deals win a tie. Null when none has a headline at all. */
+/**
+ * The strongest live deal of the issue (a free item, else the highest percentage or stated saving).
+ * Deals the venue itself confirmed (source form / admin / whatsapp) come first: only the venue-confirmed
+ * ones back "Show this email at ...". Null when none has a headline at all.
+ */
 export function pickDealOfTheWeek(deals: Special[]): Special | null {
-  let best: Special | null = null;
-  for (const s of deals) {
-    const strength = dealStrength(s);
-    if (strength <= 0) continue;
-    if (!best || strength > dealStrength(best) || (strength === dealStrength(best) && fromTheVenue(s) && !fromTheVenue(best))) best = s;
-  }
-  return best;
+  const strongest = (pool: Special[]) => {
+    let best: Special | null = null;
+    for (const s of pool) {
+      if (dealStrength(s) > 0 && (!best || dealStrength(s) > dealStrength(best))) best = s;
+    }
+    return best;
+  };
+  return strongest(deals.filter(fromTheVenue)) ?? strongest(deals);
 }
 
 /** "free dessert", "30% off spa": the short offer line for a deal, or null when its title has no clear one. */
@@ -354,10 +359,17 @@ export function fallbackOpener(deals: Special[], eventCount: number): string {
   return `${venueLabel(lead.venue_name, lead.venue_area)}: ${title}${tail}.`;
 }
 
-/** How to claim the Deal of the week: show-this-email, plus the venue's own line (a code or a mention) when it gave one. */
+/**
+ * How to claim the Deal of the week. "Show this email at <venue>" only for a deal the venue itself confirmed;
+ * the deal's own code or mention line (its description says so) for any deal. Nothing when neither applies:
+ * we never promise a venue honours a deal it has not heard of.
+ */
 export function redeemLines(s: Special): string[] {
-  const own = fromTheVenue(s) ? redemptionLine(s.description) : null;
-  return [`Show this email at ${venueLabel(s.venue_name, s.venue_area)}.`, ...(own ? [plainDealText(own)] : [])];
+  const own = redemptionLine(s.description);
+  return [
+    ...(fromTheVenue(s) ? [`Show this email at ${venueLabel(s.venue_name, s.venue_area)}.`] : []),
+    ...(own ? [plainDealText(own)] : []),
+  ];
 }
 
 /** The deal's photo for an email, or null: only https, never an unsafe URL. */
