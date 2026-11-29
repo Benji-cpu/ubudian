@@ -55,3 +55,30 @@ describe("pickLineWithoutTimes", () => {
     expect(html).not.toContain("6pm");
   });
 });
+
+describe("weekly email layout", () => {
+  const moksa = {
+    id: "m", venue_name: "Moksa", venue_area: "Sayan", venue_address: null, google_maps_url: null, instagram_handle: null,
+    website_url: "https://moksa.example", source_url: null, title: "Free dessert with every main", description: null, price_idr: null,
+    weekdays: [], start_time: null, end_time: null, expires_on: "2026-12-30", confirmed_at: "2026-11-20T02:00:00Z", source: "form",
+  } as Parameters<typeof buildWeeklyDigestEmailHtml>[0]["deals"] extends (infer T)[] | undefined ? T : never;
+  const html = buildWeeklyDigestEmailHtml({ ...base, events: [ev("a")], deals: [moksa, { ...moksa, id: "2", venue_name: "Other", title: "20% off massage" }], opener: "Moksa has a new dessert.\n\nTry it." });
+  it("puts the deal of the week first, then the forward ask, buttons and reply line", () => {
+    const order = ["Moksa has a new dessert.", "Deal of the week", "Show this email at Moksa.", "Forward this to a friend in Ubud", "More deals this week", "See all deals", "See all events", "Reply and tell me which deal you used", "Komang, The Ubudian"];
+    const at = order.map((t) => html.indexOf(t));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
+    expect(html).not.toContain("Ben");
+  });
+  it("has no photo markup without photos, and a thumbnail with one", () => {
+    expect(html).not.toContain("<img");
+    const withPhoto = buildWeeklyDigestEmailHtml({ ...base, events: [], deals: [{ ...moksa, image_url: "https://img.example/a.jpg" }, { ...moksa, id: "2", venue_name: "Other", title: "20% off massage", image_url: "https://img.example/b.jpg" }] });
+    expect(withPhoto.match(/<img/g)).toHaveLength(2);
+    expect(buildWeeklyDigestEmailHtml({ ...base, events: [], deals: [{ ...moksa, image_url: "javascript:alert(1)" }] })).not.toContain("<img");
+  });
+  it("falls back to a factual opener when none is written", () => {
+    const f = buildWeeklyDigestEmailHtml({ ...base, events: [], deals: [moksa] });
+    expect(f).toContain("Moksa: Free dessert with every main.");
+    expect(f).not.toContain("This week&#39;s deals, then what&#39;s on in Ubud");
+  });
+});

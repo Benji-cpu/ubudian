@@ -1,6 +1,6 @@
 import { GREEN, GOLD, CHARCOAL, esc } from "@/lib/email/brand";
 import { daysUnknown, formatDays, formatIdr, formatWeekdays } from "@/lib/specials";
-import { venuePath } from "@/lib/specials/deal-page";
+import { dealImageUrl, fromTheVenue, redemptionLine, venuePath } from "@/lib/specials/deal-page";
 import type { Special } from "@/types";
 
 /** Where the deals live on the site. One constant, so a rename is one line. */
@@ -201,8 +201,13 @@ function clip(text: string, max: number): string {
 }
 
 /** The "This week's deals" rows for the weekly email. Empty string when none. */
-export function buildDealsBlockHtml(deals: Special[], siteUrl: string): string {
+export function buildDealsBlockHtml(
+  deals: Special[],
+  siteUrl: string,
+  opts: { heading?: string; showAllLink?: boolean } = {}
+): string {
   if (deals.length === 0) return "";
+  const { heading = "This week's deals", showAllLink = true } = opts;
 
   const rows = deals
     .map((s) => {
@@ -221,11 +226,18 @@ export function buildDealsBlockHtml(deals: Special[], siteUrl: string): string {
       const title = path
         ? `<a href="${siteUrl}${path}" style="color:${GREEN};text-decoration:none;">${esc(dealTitle(s))}</a>`
         : esc(dealTitle(s));
+      // A small thumbnail (64px, one small file) when the deal has a photo; nothing is reserved when it has none.
+      const img = emailDealImage(s);
+      const thumb = img
+        ? `<td width="64" valign="top" style="padding-right:14px;"><img src="${esc(img)}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;border-radius:6px;object-fit:cover;"></td>`
+        : "";
       return `
   <tr><td style="padding:14px 32px;border-top:1px solid ${GOLD}22;">
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>${thumb}<td valign="top">
     <p style="margin:0;font-size:17px;color:${GREEN};font-family:Georgia,serif;font-weight:500;">${title}</p>
     <p style="margin:4px 0 0;font-size:13px;color:${CHARCOAL}aa;font-family:Georgia,serif;">${where}${when ? ` · ${esc(when)}` : ""}</p>
     ${desc}
+    </td></tr></table>
   </td></tr>`;
     })
     .join("");
@@ -241,10 +253,114 @@ export function buildDealsBlockHtml(deals: Special[], siteUrl: string): string {
 
   return `
   <tr><td style="padding:22px 32px 4px;">
-    <p style="margin:0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${GOLD};font-family:Georgia,serif;">This week's deals</p>
+    <p style="margin:0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${GOLD};font-family:Georgia,serif;">${heading}</p>
   </td></tr>
-  ${rows}${priceNote}
+  ${rows}${priceNote}${
+    showAllLink
+      ? `
   <tr><td style="padding:10px 32px 4px;">
     <a href="${siteUrl}${DEALS_PATH}" style="font-size:14px;color:${GREEN};font-family:Georgia,serif;">See all deals →</a>
-  </td></tr>`;
+  </td></tr>`
+      : ""
+  }`;
+}
+
+
+// ---------------------------------------------------------------------------
+// Subject, deal of the week and the fallback opener: all built from the issue's own data.
+// ---------------------------------------------------------------------------
+
+const FILLER = /^(with|when|for|on|at|after|if|and|to|of|from|every|each|per|any|your|a|an|the|\d.*)$/i;
+
+/** The free thing a deal gives ("free dessert"), from its title then its description; null when it gives nothing free. */
+export function freeItem(special: Pick<Special, "title" | "description">): string | null {
+  for (const text of [dealTitle(special), plainDealText(special.description ?? "")]) {
+    const m = text.match(/\bfree\s+([a-z'][a-z' -]*)/i);
+    if (!m) continue;
+    const kept: string[] = [];
+    for (const w of m[1].trim().split(/\s+/).slice(0, 3)) {
+      if (FILLER.test(w)) break;
+      kept.push(w.toLowerCase());
+    }
+    const noun = kept.join(" ");
+    if (noun && !/^(wi-?fi)$/.test(noun)) return `free ${noun}`;
+  }
+  return null;
+}
+
+/** How strong a deal's headline is: a free item beats any percentage; then the bigger percentage or stated saving. */
+function dealStrength(s: Special): number {
+  const free = freeItem(s) ? 1000 : 0;
+  const stated = s.price_idr != null && s.normal_price_idr ? Math.round((1 - s.price_idr / s.normal_price_idr) * 100) : 0;
+  return free + Math.max(percentOff(s), stated > 0 && stated < 100 ? stated : 0);
+}
+
+/** The strongest live deal of the issue (a free item, else the highest percentage); the venue's own deals win a tie. Null when none has a headline at all. */
+export function pickDealOfTheWeek(deals: Special[]): Special | null {
+  let best: Special | null = null;
+  for (const s of deals) {
+    const strength = dealStrength(s);
+    if (strength <= 0) continue;
+    if (!best || strength > dealStrength(best) || (strength === dealStrength(best) && fromTheVenue(s) && !fromTheVenue(best))) best = s;
+  }
+  return best;
+}
+
+/** "free dessert", "30% off spa": the short offer line for a deal, or null when its title has no clear one. */
+export function offerPhrase(s: Pick<Special, "title" | "description">): string | null {
+  const free = freeItem(s);
+  if (free) return free;
+  const m = dealTitle(s).match(/(\d{1,3})\s*%\s*off(?:\s+(?:all\s+|any\s+|your\s+|a\s+|an\s+|the\s+)?([a-z]+(?:\s[a-z]+)?))?/i);
+  if (!m) return null;
+  const noun: string[] = [];
+  for (const w of (m[2] ?? "").split(/\s+/).filter(Boolean)) {
+    if (FILLER.test(w) || /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/i.test(w)) break;
+    noun.push(w.toLowerCase());
+  }
+  return `${m[1]}% off${noun.length > 0 ? ` ${noun.join(" ")}` : ""}`;
+}
+
+export const SUBJECT_MAX = 50;
+export const FALLBACK_SUBJECT_DEALS = "This week in Ubud: deals and what's on";
+export const FALLBACK_SUBJECT_PLAIN = "This week in Ubud";
+
+/**
+ * The issue's subject: "6 Ubud deals: free dessert, 30% off spa", the count plus the best
+ * offers that fit in 50 characters. Only what the deals themselves say; no exclamation marks.
+ * The old fixed subject when there are no deals, or none states a clear offer.
+ */
+export function buildWeeklySubject(deals: Special[]): string {
+  if (deals.length === 0) return FALLBACK_SUBJECT_PLAIN;
+  const count = deals.length === 1 ? "1 Ubud deal" : `${deals.length} Ubud deals`;
+  const offers: string[] = [];
+  for (const d of [...deals].sort((a, b) => dealStrength(b) - dealStrength(a))) {
+    const o = offerPhrase(d);
+    if (o && !offers.includes(o)) offers.push(o);
+  }
+  for (let n = Math.min(2, offers.length); n >= 1; n--) {
+    const line = `${count}: ${offers.slice(0, n).join(", ")}`;
+    if (line.length <= SUBJECT_MAX) return line;
+  }
+  return FALLBACK_SUBJECT_DEALS;
+}
+
+/** A factual opener built from the data, for the weeks no one has written one: "Moksa: Free dessert with every main, and 5 more deals are below." */
+export function fallbackOpener(deals: Special[], eventCount: number): string {
+  const lead = pickDealOfTheWeek(deals) ?? deals[0];
+  if (!lead) return eventCount > 0 ? `${eventCount} thing${eventCount === 1 ? " is" : "s are"} on in Ubud this week.` : "";
+  const more = deals.length - 1;
+  const title = dealTitle(lead).replace(/[.!\s]+$/, "");
+  const tail = more > 0 ? `, and ${more} more deal${more === 1 ? " is" : "s are"} below` : "";
+  return `${venueLabel(lead.venue_name, lead.venue_area)}: ${title}${tail}.`;
+}
+
+/** How to claim the Deal of the week: show-this-email, plus the venue's own line (a code or a mention) when it gave one. */
+export function redeemLines(s: Special): string[] {
+  const own = fromTheVenue(s) ? redemptionLine(s.description) : null;
+  return [`Show this email at ${venueLabel(s.venue_name, s.venue_area)}.`, ...(own ? [plainDealText(own)] : [])];
+}
+
+/** The deal's photo for an email, or null: only https, never an unsafe URL. */
+export function emailDealImage(s: Pick<Special, "image_url">): string | null {
+  return dealImageUrl(s);
 }

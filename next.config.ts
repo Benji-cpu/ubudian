@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The weekly email reads Komang's hand-written opener (digests/opener-<date>.txt) at run time.
+  outputFileTracingIncludes: { "/api/cron/weekly-digest": ["./digests/opener-*.txt"] },
   async redirects() {
     return [
       // 2026-09-15: one name for the retreat product. The URL said

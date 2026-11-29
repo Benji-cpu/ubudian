@@ -1,7 +1,18 @@
 import { GREEN, GOLD, CREAM, CHARCOAL, esc, fmtEmailDate, emailFooter } from "@/lib/email/brand";
 import { ARCHETYPES } from "@/lib/quiz-data";
 import { formatEventTime } from "@/lib/utils";
-import { buildDealsBlockHtml, buildPreheader } from "@/lib/email/weekly-deals";
+import {
+  buildDealsBlockHtml,
+  buildPreheader,
+  dealBlurb,
+  dealTitle,
+  emailDealImage,
+  fallbackOpener,
+  pickDealOfTheWeek,
+  redeemLines,
+} from "@/lib/email/weekly-deals";
+import { venuePath } from "@/lib/specials/deal-page";
+import { formatDays, formatIdr } from "@/lib/specials";
 import type { ArchetypeId, Event, Special } from "@/types";
 
 /** Events listed under "Also on this week" when the desk has picks. */
@@ -56,21 +67,35 @@ export function buildWeeklyDigestEmailHtml(opts: {
   deals?: Special[];
   /** The events desk's picks for the week, each with a one-line why. Empty/absent = today's layout. */
   picks?: { event: Event; why: string }[];
+  /** Komang's hand-written opener for the week (digests/opener-<date>.txt). Absent = a factual line built from the deals. */
+  opener?: string | null;
 }): string {
-  const { archetype, events: allEvents, siteUrl, unsubUrl, weekLabel, deals = [], picks = [] } = opts;
+  const { archetype, events: allEvents, siteUrl, unsubUrl, weekLabel, deals = [], picks = [], opener = null } = opts;
   const pickIds = new Set(picks.map((p) => p.event.id));
   // With picks, the rest of the list is a short "Also on" so the email doesn't grow.
   const events = picks.length > 0 ? allEvents.filter((e) => !pickIds.has(e.id)).slice(0, ALSO_ON_LIMIT) : allEvents;
   const withDeals = deals.length > 0;
   const a = archetype ? ARCHETYPES[archetype] : null;
 
-  const intro = withDeals
-    ? a
-      ? `This week's deals, then what's on — picked for ${esc(a.name)}.`
-      : `This week's deals, then what's on in Ubud.`
-    : a
-      ? `Picked for ${esc(a.name)} — what's moving in the valley this week.`
-      : `What's moving in the valley this week.`;
+  const written = opener?.trim() || "";
+  const eventTotal = picks.length + events.length;
+  const introText = written
+    ? written
+    : withDeals
+      ? fallbackOpener(deals, eventTotal) || "What's on in Ubud this week."
+      : a
+        ? `Picked for ${a.name}: what's moving in the valley this week.`
+        : `What's moving in the valley this week.`;
+  const introHtml = esc(introText).replace(/\n{2,}/g, "</p><p style=\"margin:10px 0 0;font-size:15px;line-height:1.6;color:" + CHARCOAL + ";font-family:Georgia,serif;\">").replace(/\n/g, "<br>");
+  const signoff = written
+    ? `<p style="margin:8px 0 0;font-size:14px;color:${CHARCOAL}aa;font-family:Georgia,serif;font-style:italic;">Komang</p>`
+    : "";
+
+  // Deal of the week: the strongest deal, big, with how to claim it; the rest follow as "More deals".
+  const star = withDeals ? pickDealOfTheWeek(deals) : null;
+  const restDeals = star ? deals.filter((d) => d.id !== star.id) : deals;
+  const starHtml = star ? dealOfTheWeekHtml(star, siteUrl) : "";
+  const forwardHtml = star ? forwardAskHtml(siteUrl) : "";
   const heading = (text: string) => `
   <tr><td style="padding:22px 32px 4px;">
     <p style="margin:0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${GOLD};font-family:Georgia,serif;">${text}</p>
@@ -121,25 +146,27 @@ ${preheaderHtml}
     <h1 style="margin:8px 0 0;font-size:24px;line-height:1.3;color:${CREAM};font-family:Georgia,serif;font-weight:500;">This week in Ubud</h1>
   </td></tr>
   <tr><td style="padding:20px 32px 6px;">
-    <p style="margin:0;font-size:14px;line-height:1.6;color:${CHARCOAL};font-family:Georgia,serif;">${intro}</p>
+    <p style="margin:0;font-size:15px;line-height:1.6;color:${CHARCOAL};font-family:Georgia,serif;">${introHtml}</p>${signoff}
   </td></tr>
-  ${buildDealsBlockHtml(deals, siteUrl)}
+  ${starHtml}
+  ${forwardHtml}
+  ${buildDealsBlockHtml(restDeals, siteUrl, { heading: star ? "More deals this week" : "This week's deals", showAllLink: false })}
   ${picksHeading}
   ${pickRows}
   ${eventsHeading}
   ${rows}
-  <tr><td style="padding:24px 32px;">
+  <tr><td style="padding:24px 32px 8px;">
     <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td style="background:${GREEN};border-radius:6px;">
-        <a href="${siteUrl}/events" style="display:inline-block;padding:12px 28px;font-size:14px;color:${CREAM};text-decoration:none;font-family:Georgia,serif;">See all events</a>
-      </td>
+      ${withDeals ? `${button(`${siteUrl}/deals`, "See all deals", true)}<td width="10"></td>${button(`${siteUrl}/events`, "See all events", false)}` : button(`${siteUrl}/events`, "See all events", true)}
     </tr></table>
   </td></tr>
-  <tr><td style="padding:4px 32px 22px;">
-    <p style="margin:0;font-size:13px;line-height:1.6;color:${CHARCOAL};font-family:Georgia,serif;">
-      Know someone in Ubud who'd like this?
-      <a href="https://wa.me/?text=${encodeURIComponent(`Ubud's best deals and what's on, one email every Wednesday: ${siteUrl}/newsletter`)}" style="color:${GREEN};">Share it on WhatsApp</a>.
-      They can sign up at <a href="${siteUrl}/newsletter" style="color:${GREEN};">theubudian.life/newsletter</a>.
+  <tr><td style="padding:12px 32px 22px;">
+    <p style="margin:0;font-size:14px;line-height:1.6;color:${CHARCOAL};font-family:Georgia,serif;">
+      ${withDeals ? "Reply and tell me which deal you used. I read every answer." : "Reply and tell me what you went to. I read every answer."}
+    </p>
+    <p style="margin:12px 0 0;font-size:14px;line-height:1.6;color:${CHARCOAL};font-family:Georgia,serif;">Komang, The Ubudian</p>
+    <p style="margin:12px 0 0;font-size:12px;line-height:1.6;color:${CHARCOAL}99;font-family:Georgia,serif;">
+      A friend can sign up at <a href="${siteUrl}/newsletter" style="color:${GREEN};">theubudian.life/newsletter</a>.
     </p>
   </td></tr>
   ${emailFooter(unsubUrl)}
@@ -147,4 +174,51 @@ ${preheaderHtml}
 </td></tr>
 </table>
 </body></html>`;
+}
+
+
+function button(href: string, label: string, primary: boolean): string {
+  return primary
+    ? `<td style="background:${GREEN};border-radius:6px;"><a href="${href}" style="display:inline-block;padding:12px 26px;font-size:14px;color:${CREAM};text-decoration:none;font-family:Georgia,serif;">${label}</a></td>`
+    : `<td style="border:1px solid ${GREEN};border-radius:6px;"><a href="${href}" style="display:inline-block;padding:11px 22px;font-size:14px;color:${GREEN};text-decoration:none;font-family:Georgia,serif;">${label}</a></td>`;
+}
+
+/** The forward ask, directly under the Deal of the week: the share link opens WhatsApp with the sign-up page. */
+export function forwardAskHtml(siteUrl: string): string {
+  const wa = `https://wa.me/?text=${encodeURIComponent(`Ubud's best deals and what's on, one email every Wednesday: ${siteUrl}/newsletter`)}`;
+  return `
+  <tr><td style="padding:0 32px 8px;">
+    <p style="margin:0;font-size:14px;line-height:1.6;color:${CHARCOAL};font-family:Georgia,serif;">
+      <a href="${wa}" style="color:${GREEN};font-weight:bold;">Forward this to a friend in Ubud</a>: send them the deal on WhatsApp.
+    </p>
+  </td></tr>`;
+}
+
+/** The big block at the top: the issue's strongest deal, where to show the email and how to claim it. */
+export function dealOfTheWeekHtml(s: Special, siteUrl: string): string {
+  const img = emailDealImage(s);
+  const photo = img
+    ? `<img src="${esc(img)}" width="536" alt="" style="display:block;width:100%;max-width:536px;height:auto;max-height:240px;object-fit:cover;border-radius:6px;margin:0 0 14px;">`
+    : "";
+  const where = [s.venue_name, s.venue_area].filter(Boolean).map((v) => esc(v as string)).join(" · ");
+  const when = [formatDays(s), formatIdr(s.price_idr)].filter(Boolean).join(" · ");
+  const how = redeemLines(s)
+    .map((line, i) => `<p style="margin:${i === 0 ? 0 : 4}px 0 0;font-size:15px;line-height:1.5;color:${GREEN};font-family:Georgia,serif;font-weight:bold;">${esc(line)}</p>`)
+    .join("");
+  // The blurb unless it only repeats the claim line shown below it.
+  const rawBlurb = dealBlurb(s);
+  const claim = redeemLines(s).slice(1).join(" ");
+  const blurb = rawBlurb && !(claim && (claim.includes(rawBlurb) || rawBlurb.includes(claim))) ? rawBlurb : null;
+  const link = `${siteUrl}${venuePath(s.venue_name) ?? "/deals"}`;
+  return `
+  <tr><td style="padding:12px 32px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CREAM};border:1px solid ${GOLD}66;border-radius:8px;"><tr><td style="padding:22px 22px 20px;">
+      <p style="margin:0 0 10px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${GOLD};font-family:Georgia,serif;">Deal of the week</p>
+      ${photo}
+      <a href="${link}" style="text-decoration:none;"><p style="margin:0;font-size:26px;line-height:1.25;color:${GREEN};font-family:Georgia,serif;font-weight:500;">${esc(dealTitle(s))}</p></a>
+      <p style="margin:6px 0 0;font-size:15px;color:${CHARCOAL};font-family:Georgia,serif;">${where}${when ? ` · ${esc(when)}` : ""}</p>
+      ${blurb ? `<p style="margin:8px 0 0;font-size:13px;line-height:1.5;color:${CHARCOAL};font-family:Georgia,serif;">${esc(blurb.length <= 180 ? blurb : `${blurb.slice(0, 179).trimEnd()}…`)}</p>` : ""}
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid ${GOLD}44;">${how}</div>
+    </td></tr></table>
+  </td></tr>`;
 }

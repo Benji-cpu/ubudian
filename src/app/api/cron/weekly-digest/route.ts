@@ -7,7 +7,8 @@ import { visibleListings } from "@/lib/events/listing-checks";
 import { digestRecipients, type DigestProfile, type DigestSubscriber } from "@/lib/email/digest-recipients";
 import { buildSpread } from "@/lib/quiz/build-spread";
 import { buildWeeklyDigestEmailHtml } from "@/lib/email/weekly-digest-email";
-import { issueNumberFor, pickWeeklyDeals } from "@/lib/email/weekly-deals";
+import { buildWeeklySubject, issueNumberFor, pickWeeklyDeals } from "@/lib/email/weekly-deals";
+import { readWeeklyOpener } from "@/lib/email/weekly-opener";
 import { spreadAcrossWeek } from "@/lib/email/week-spread";
 import { getWeekPicks } from "@/lib/events/picks";
 import { getLiveSpecials } from "@/lib/specials/queries";
@@ -40,6 +41,8 @@ const WEEK_PICKS_LIMIT = 5;
  * ?dry=1 builds the issue's contents and counts and returns them without sending or touching
  * the ledger (the Monday preflight in the workflow reads it); with &html=1 it also returns a
  * sample of the rendered email for the Reviewer; &asof=YYYY-MM-DD dates it for the coming Wednesday.
+ * ?copy=1 adds `copy` ({ subject, html }: one generic copy of the issue, with no recipient and no
+ * unsubscribe token) to a real send's response; the workflow keeps it in digests/weekly/<date>.json.
  * ?picks=1 leads the events with the events desk's picks for the week (src/lib/events/picks.ts,
  * written by an AI routine). The workflow passes it since the Reviewer passed the first week's "why" lines.
  */
@@ -55,6 +58,7 @@ export async function POST(request: Request) {
   const includePicks = url.searchParams.get("picks") === "1";
   const dryRun = url.searchParams.get("dry") === "1";
   const withHtml = url.searchParams.get("html") === "1";
+  const withCopy = url.searchParams.get("copy") === "1";
 
   // A dry run may be dated for the coming Wednesday (?asof=YYYY-MM-DD); a real send never is.
   const asOf = dryRun ? url.searchParams.get("asof") : null;
@@ -107,6 +111,10 @@ export async function POST(request: Request) {
     ? pickWeeklyDeals(await getLiveSpecials(), bali.dayOfWeek, undefined, issueNumber)
     : [];
 
+  // Komang's hand-written opener for this send date, when one is committed; else the email builds a factual line.
+  const opener = readWeeklyOpener(bali.dateStr);
+  const subject = buildWeeklySubject(deals);
+
   const recipients = digestRecipients(
     (profilesRes.data ?? []) as DigestProfile[],
     (subscribersRes.data ?? []) as DigestSubscriber[],
@@ -119,6 +127,8 @@ export async function POST(request: Request) {
         dry: true,
         week: weekKey,
         recipients: recipients.length,
+        subject,
+        opener: opener ? "written" : "fallback",
         deals: deals.map((x) => `${x.venue_name}: ${x.title}`),
         picks: weekPicks.map((x) => x.event.title),
         events: weekEvents.length,
@@ -132,6 +142,7 @@ export async function POST(request: Request) {
             weekLabel,
             deals,
             picks: weekPicks,
+            opener,
           }),
         }),
       },
@@ -186,8 +197,8 @@ export async function POST(request: Request) {
       weekLabel,
       deals,
       picks: weekPicks,
+      opener,
     });
-    const subject = deals.length > 0 ? "This week in Ubud: deals and what's on" : "This week in Ubud";
     const ok = await sendTransactionalEmail(recipient.email, subject, html, {
       unsubUrl,
       from: NEWSLETTER_FROM,
@@ -203,9 +214,28 @@ export async function POST(request: Request) {
   console.log(
     `[weekly-digest] week=${weekKey} recipients=${recipients.length} sent=${sent} dup=${skippedDuplicate} empty=${skippedEmpty} failed=${failed}`
   );
+  // One generic copy for the archive: the no-archetype issue, a placeholder unsubscribe link, no address.
+  const copy =
+    withCopy && !only
+      ? {
+          subject,
+          html: buildWeeklyDigestEmailHtml({
+            archetype: null,
+            events: spreadAcrossWeek(weekEvents, 5, bali.dateStr, issueNumber),
+            siteUrl: SITE_URL,
+            unsubUrl: `${SITE_URL}/newsletter`,
+            weekLabel,
+            deals,
+            picks: weekPicks,
+            opener,
+          }),
+        }
+      : undefined;
   return NextResponse.json({
     data: {
       week: weekKey,
+      subject,
+      ...(copy && { copy }),
       deals: deals.length,
       recipients: recipients.length,
       sent,

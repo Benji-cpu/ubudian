@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dealTitle, plainDealText, buildDealsBlockHtml, buildPreheader, dealBlurb, dealSourceUrl, issueNumberFor, pickWeeklyDeals } from "@/lib/email/weekly-deals";
+import { buildWeeklySubject, fallbackOpener, pickDealOfTheWeek, redeemLines, dealTitle, plainDealText, buildDealsBlockHtml, buildPreheader, dealBlurb, dealSourceUrl, issueNumberFor, pickWeeklyDeals } from "@/lib/email/weekly-deals";
 import type { Special } from "@/types";
 
 function deal(overrides: Partial<Special>): Special {
@@ -233,5 +233,40 @@ describe("plainDealText", () => {
   it("is applied to deal titles and blurbs", () => {
     expect(dealTitle({ title: "Chai special only 35k++" })).toBe("Chai special only 35k");
     expect(dealBlurb({ title: "Curry Cure", description: "Start the week with something comforting. Enjoy our vegetarian curries for just Rp110K++" })).toContain("IDR 110k");
+  });
+});
+
+describe("weekly subject, deal of the week and openers", () => {
+  const moksa = deal({ id: "m", venue_name: "Moksa", title: "Free dessert with every main", weekdays: [], source: "form" });
+  const spa = deal({ id: "k", venue_name: "Kaveri Spa", title: "30% off spa treatments", weekdays: [2, 4] });
+  const hh = deal({ id: "h", venue_name: "Bar", title: "Happy hour 2-for-1 cocktails" });
+
+  it("builds a subject of the count plus the best offers, under 50 characters", () => {
+    const subject = buildWeeklySubject([hh, spa, moksa]);
+    expect(subject).toBe("3 Ubud deals: free dessert, 30% off spa treatments");
+    expect(subject.length).toBeLessThanOrEqual(50);
+    expect(subject).not.toContain("!");
+  });
+  it("falls back to the old subjects with no deals or no clear offer", () => {
+    expect(buildWeeklySubject([])).toBe("This week in Ubud");
+    expect(buildWeeklySubject([hh])).toBe("This week in Ubud: deals and what's on");
+  });
+  it("drops the second offer rather than pass 50 characters", () => {
+    const long = deal({ venue_name: "X", title: "Free chocolate brownie sundae with every main" });
+    expect(buildWeeklySubject([long, spa, hh, moksa, moksa, moksa]).length).toBeLessThanOrEqual(50);
+  });
+  it("picks a free item over a percentage, and says how to claim it", () => {
+    const star = pickDealOfTheWeek([hh, spa, moksa]);
+    expect(star?.venue_name).toBe("Moksa");
+    expect(redeemLines(star!)[0]).toBe("Show this email at Moksa.");
+    expect(pickDealOfTheWeek([hh])).toBeNull();
+    expect(pickDealOfTheWeek([spa, deal({ title: "50% off brunch" })])?.title).toBe("50% off brunch");
+  });
+  it("adds the venue's own code line when it gave one", () => {
+    const coded = deal({ venue_name: "Z", title: "Free tea", source: "form", description: "Book with code UBUD10 and get a free tea with every pot." });
+    expect(redeemLines(coded).join(" ")).toContain("UBUD10");
+  });
+  it("builds a factual opener from the data", () => {
+    expect(fallbackOpener([spa, moksa, hh], 5)).toBe("Moksa: Free dessert with every main, and 2 more deals are below.");
   });
 });
