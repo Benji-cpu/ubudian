@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { OutboundListBeacon } from "@/components/events/outbound-list-beacon";
 import { TimetableJsonLd, TimetableLinks, TimetableNotes, TimetableRow, TimetableSubscribe } from "@/components/events/timetable";
-import { baliWeek, dateSpan, eventCount, shortDate, thisWeekByDay, TIMETABLE_SCOPE, updatedLine, weekTitle } from "@/lib/events/timetable";
+import { listingWeek, dateSpan, eventCount, shortDate, thisWeekByDay, TIMETABLE_SCOPE, updatedLine, weekTitle } from "@/lib/events/timetable";
 import { getLastIngestAt, getPublicListings } from "@/lib/events/timetable-queries";
 import { SITE_URL } from "@/lib/constants";
 
@@ -14,8 +14,8 @@ const DESCRIPTION =
   "Dance, ceremony, sound and movement events in Ubud this week, Monday to Sunday, day by day. Times, venues, prices and tickets, updated every day.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { monday, sunday } = baliWeek();
-  const title = weekTitle(monday, sunday);
+  const { from, to } = listingWeek();
+  const title = weekTitle(from, to);
   const url = `${SITE_URL}/ubud-events-this-week`;
   return {
     title,
@@ -32,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function UbudThisWeekPage() {
   const now = new Date();
-  const { monday, sunday } = baliWeek(now);
+  const { from, to, rolled } = listingWeek(now);
   const [listings, lastIngest] = await Promise.all([getPublicListings(), getLastIngestAt()]);
   const days = thisWeekByDay(listings, now);
   const rows = days.flatMap((d) => d.events);
@@ -47,10 +47,10 @@ export default async function UbudThisWeekPage() {
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
           {lastIngest ? <p className="text-sm text-[#FAF5EC]/75">{updatedLine(lastIngest, now)}</p> : null}
           <h1 className="mt-2 font-serif text-4xl font-medium tracking-tight text-[#FAF5EC] sm:text-5xl">Ubud events this week</h1>
-          <p className="mt-3 font-serif text-xl italic text-brand-gold">Monday to Sunday, {dateSpan(monday, sunday)}</p>
+          <p className="mt-3 font-serif text-xl italic text-brand-gold">{rolled ? `Today and the week ahead, ${dateSpan(from, to)}` : `Monday to Sunday, ${dateSpan(from, to)}`}</p>
           <p className="mt-4 max-w-xl text-sm text-[#FAF5EC]/75">{TIMETABLE_SCOPE}</p>
           <p className="mt-3 max-w-xl text-[#FAF5EC]/80">
-            {rows.length > 0 ? `${eventCount(rows.length)} from today to Sunday, day by day.` : "Nothing else is listed for this week."}
+            {rows.length > 0 ? `${eventCount(rows.length)} from today to ${rolled ? "next " : ""}Sunday, day by day.` : "Nothing else is listed for this week."}
           </p>
           {days.length > 1 ? (
             <nav aria-label="Jump to a day" className="mt-6 flex flex-wrap gap-2">

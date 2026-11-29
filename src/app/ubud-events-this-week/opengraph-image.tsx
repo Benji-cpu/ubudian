@@ -1,4 +1,4 @@
-import { baliWeek, dateSpan } from "@/lib/events/timetable";
+import { listingWeek, dateSpan } from "@/lib/events/timetable";
 import { renderTimetableOg, timetableOgSize } from "@/lib/og/timetable-card";
 
 export const alt = "Ubud events this week, on The Ubudian";
@@ -8,11 +8,11 @@ export const contentType = "image/png";
 export const revalidate = 3600;
 
 export default async function UbudThisWeekOgImage() {
-  const { monday, sunday } = baliWeek();
+  const { from, to, rolled } = listingWeek();
   return renderTimetableOg({
     eyebrow: "This week",
     headline: "Ubud events this week",
-    dates: `Monday to Sunday, ${dateSpan(monday, sunday)}`,
+    dates: `${rolled ? "Today and the week ahead" : "Monday to Sunday"}, ${dateSpan(from, to)}`,
     line: "Day by day: times, venues, prices and tickets",
     footer: "theubudian.life/ubud-events-this-week",
   });

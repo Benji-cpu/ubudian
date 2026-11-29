@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   baliWeek,
+  listingWeek,
   eventCount,
   eventMapHref,
   matchesArchetype,
@@ -234,5 +235,18 @@ describe("row links", () => {
     expect(outboundLink({ external_ticket_url: "https://megatix.co.id/x", source_url: null })).toEqual({ href: "https://megatix.co.id/x", label: "Tickets" });
     expect(outboundLink({ external_ticket_url: null, source_url: "https://www.instagram.com/p/abc/" })?.label).toBe("Instagram post");
     expect(outboundLink({ external_ticket_url: "javascript:alert(1)", source_url: null })).toBeNull();
+  });
+});
+
+describe("listingWeek", () => {
+  it("is the Bali week Monday to Sunday on a weekday", () => {
+    expect(listingWeek(new Date("2026-11-26T04:00:00Z"))).toMatchObject({ from: "2026-11-23", to: "2026-11-29", rolled: false });
+  });
+  it("rolls on Sunday: today, then the coming week", () => {
+    const w = listingWeek(new Date("2026-11-29T04:00:00Z"));
+    expect(w).toMatchObject({ from: "2026-11-29", to: "2026-12-06", rolled: true });
+    expect(w.days).toHaveLength(8);
+    expect(weekTitle(w.from, w.to)).toBe("Ubud events this week (29 Nov–6 Dec)");
+    expect(thisWeekByDay([], new Date("2026-11-29T04:00:00Z")).map((d) => d.date)).toEqual(w.days);
   });
 });

@@ -67,6 +67,20 @@ export function baliWeek(now: Date = new Date()): { monday: string; sunday: stri
   return { monday, sunday: days[6], days };
 }
 
+/**
+ * What the "this week" page lists. Monday to Saturday it is the Bali week to its Sunday. On
+ * Sunday the week is nearly over (29 Nov 2026: a "23-29 Nov" page held one day), so the page
+ * rolls on: today, then the whole coming week to the next Sunday. `from` is always today or
+ * that week's Monday, so a title built from it matches what is listed.
+ */
+export function listingWeek(now: Date = new Date()): { from: string; to: string; days: string[]; rolled: boolean } {
+  const week = baliWeek(now);
+  const today = nowInBali(now).dateStr;
+  if (today !== week.sunday) return { from: week.monday, to: week.sunday, days: week.days, rolled: false };
+  const next = baliWeek(new Date(now.getTime() + 7 * DAY_MS));
+  return { from: today, to: next.sunday, days: [today, ...next.days], rolled: true };
+}
+
 /** By start time, untimed listings last, then by title. */
 export function compareByTime(a: Event, b: Event): number {
   const at = parseTimeToMinutes(a.start_time);
@@ -143,7 +157,7 @@ function dayLabel(date: string, today: string): string {
  */
 export function thisWeekByDay(events: Event[], now: Date = new Date()): TimetableDay[] {
   const today = nowInBali(now).dateStr;
-  const days = baliWeek(now).days.filter((d) => d >= today);
+  const days = listingWeek(now).days.filter((d) => d >= today);
   const byDate = new Map<string, Event[]>(days.map((d) => [d, []]));
   byDate.get(today)!.push(...stillAheadToday(events, now));
   const later = days.filter((d) => d > today);
