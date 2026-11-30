@@ -171,28 +171,22 @@ const readEventPage = cachedRead(
 );
 
 export default async function EventPage({ params }: EventPageProps) {
-  let e: Event;
-  let related: Event[] = [];
+  const { slug } = await params;
 
-  try {
-    const { slug } = await params;
+  // One cached read per event and Bali date (see readEventPage below), not
+  // four database reads per view. A failed read must throw (a 500, which
+  // Google retries), not 404: a blip would otherwise show Search Console
+  // "Not found (404)" for a page that exists.
+  const page = await readEventPage(slug, nowInBali().dateStr);
 
-    // One cached read per event and Bali date (see readEventPage below), not
-    // four database reads per view.
-    const page = await readEventPage(slug, nowInBali().dateStr);
-
-    // Rows the gate would not publish today (never moderated, or no way in)
-    // stay up in the data until Ben applies the walk cleanup; they 404 here.
-    if (!page.event || !isPublicListing(page.event)) {
-      notFound();
-    }
-
-    e = withPlainTitle(page.event);
-    related = page.related;
-
-  } catch {
+  // Rows the gate would not publish today (never moderated, or no way in)
+  // stay up in the data until Ben applies the walk cleanup; they 404 here.
+  if (!page.event || !isPublicListing(page.event)) {
     notFound();
   }
+
+  const e: Event = withPlainTitle(page.event);
+  const related: Event[] = page.related;
 
   const eventUrl = `${SITE_URL}/events/${e.slug}`;
 
