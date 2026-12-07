@@ -8,8 +8,6 @@ import type { Special } from "@/types";
 
 /** Ask this many days before a special lapses. */
 export const RECONFIRM_LEAD_DAYS = 7;
-/** Never ask the same venue again sooner than this. */
-export const RECONFIRM_RESEND_DAYS = 5;
 /** Bounded like the rest of the nightly route. */
 export const RECONFIRM_MAX_PER_RUN = 20;
 
@@ -24,14 +22,17 @@ export type ReconfirmRow = {
   reconfirm_sent_at: string | null;
 };
 
-/** Live, lapsing within the lead window, reachable by email, not asked recently. */
+/**
+ * Live, lapsing within the lead window, reachable by email, never asked this cycle.
+ * One ask per deal cycle, never a reminder (Ben, 30 Nov 2026: venues were getting
+ * repeat emails). reconfirm_sent_at goes back to null when the deal is renewed.
+ */
 export function isDueForReconfirm(row: ReconfirmRow, todayStr: string, now: Date): boolean {
   if (row.status !== "live" || !row.contact_email) return false;
   if (row.expires_on > addDaysToDateStr(todayStr, RECONFIRM_LEAD_DAYS)) return false;
   if (row.expires_on < todayStr) return false; // already lapsed: the venue re-adds it
-  if (!row.reconfirm_sent_at) return true;
-  const ageMs = now.getTime() - new Date(row.reconfirm_sent_at).getTime();
-  return ageMs >= RECONFIRM_RESEND_DAYS * 24 * 60 * 60 * 1000;
+  void now;
+  return !row.reconfirm_sent_at;
 }
 
 /** One message per venue + address, however many specials it runs. */

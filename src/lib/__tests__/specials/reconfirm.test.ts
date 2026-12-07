@@ -31,9 +31,9 @@ describe("reconfirm rules", () => {
     expect(isDueForReconfirm(row({ contact_email: null }), today, now)).toBe(false);
   });
 
-  it("doesn't ask again within five days", () => {
+  it("asks once per cycle and never sends a reminder", () => {
     expect(isDueForReconfirm(row({ reconfirm_sent_at: "2026-10-02T02:00:00Z" }), today, now)).toBe(false);
-    expect(isDueForReconfirm(row({ reconfirm_sent_at: "2026-09-30T01:00:00Z" }), today, now)).toBe(true);
+    expect(isDueForReconfirm(row({ reconfirm_sent_at: "2026-09-30T01:00:00Z" }), today, now)).toBe(false);
   });
 
   it("sends one message per venue and address", () => {
