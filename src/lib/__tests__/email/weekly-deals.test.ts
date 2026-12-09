@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWeeklySubject, fallbackOpener, pickDealOfTheWeek, redeemLines, dealTitle, plainDealText, buildDealsBlockHtml, buildPreheader, dealBlurb, dealSourceUrl, issueNumberFor, pickWeeklyDeals } from "@/lib/email/weekly-deals";
+import { clip, buildWeeklySubject, fallbackOpener, pickDealOfTheWeek, redeemLines, dealTitle, plainDealText, buildDealsBlockHtml, buildPreheader, dealBlurb, dealSourceUrl, issueNumberFor, pickWeeklyDeals } from "@/lib/email/weekly-deals";
 import type { Special } from "@/types";
 
 function deal(overrides: Partial<Special>): Special {
@@ -241,9 +241,9 @@ describe("weekly subject, deal of the week and openers", () => {
   const spa = deal({ id: "k", venue_name: "Kaveri Spa", title: "30% off spa treatments", weekdays: [2, 4] });
   const hh = deal({ id: "h", venue_name: "Bar", title: "Happy hour 2-for-1 cocktails" });
 
-  it("builds a subject of the count plus the best offers, under 50 characters", () => {
+  it("leads the subject with the deal of the week and its venue, under 50 characters", () => {
     const subject = buildWeeklySubject([hh, spa, moksa]);
-    expect(subject).toBe("3 Ubud deals: free dessert, 30% off spa treatments");
+    expect(subject).toBe("Free dessert at Moksa, and 2 more deals");
     expect(subject.length).toBeLessThanOrEqual(50);
     expect(subject).not.toContain("!");
   });
@@ -281,5 +281,21 @@ describe("weekly subject, deal of the week and openers", () => {
   });
   it("builds a factual opener from the data", () => {
     expect(fallbackOpener([spa, moksa, hh], 5)).toBe("Moksa: Free dessert with every main, and 2 more deals are below.");
+  });
+});
+
+describe("clip", () => {
+  it("never cuts mid-word", () => {
+    const text = "Free gulab jamun on bills above IDR 300k and a welcome drink for every guest who mentions us at the counter";
+    const out = clip(text, 60);
+    expect(out.endsWith("…")).toBe(true);
+    expect(text.startsWith(out.slice(0, -1))).toBe(true);
+    expect(text[out.length - 1]).toBe(" ");
+  });
+  it("prefers a full sentence when one fits", () => {
+    expect(clip("Three thalis daily. Free dessert with every thali and more besides for the table.", 36)).toBe("Three thalis daily.");
+  });
+  it("leaves short text alone", () => {
+    expect(clip("Short.", 40)).toBe("Short.");
   });
 });

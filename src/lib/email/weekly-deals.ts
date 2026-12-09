@@ -196,8 +196,15 @@ function venueLabel(name: string, area: string | null): string {
   return name.replace(/\s*\(([^)]*)\)\s*$/, (m, inner: string) => (area && inner.trim().toLowerCase() === area.trim().toLowerCase() ? "" : m));
 }
 
-function clip(text: string, max: number): string {
-  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+/** Shorten to max characters: at the last full sentence if one fits, else at a word, never mid-word. */
+export function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const head = text.slice(0, max);
+  const sentence = head.match(/^[\s\S]*[.!?](?=\s|$)/);
+  if (sentence && sentence[0].length >= max / 2) return sentence[0].trimEnd();
+  const space = text.slice(0, max).lastIndexOf(" ");
+  const cut = (space > max / 2 ? text.slice(0, space) : text.slice(0, max - 1)).replace(/[\s,;:–-]+$/, "");
+  return `${cut}…`;
 }
 
 /** The "This week's deals" rows for the weekly email. Empty string when none. */
@@ -330,13 +337,24 @@ export const FALLBACK_SUBJECT_DEALS = "This week in Ubud: deals and what's on";
 export const FALLBACK_SUBJECT_PLAIN = "This week in Ubud";
 
 /**
- * The issue's subject: "6 Ubud deals: free dessert, 30% off spa", the count plus the best
- * offers that fit in 50 characters. Only what the deals themselves say; no exclamation marks.
+ * The issue's subject: "Free dessert at Moksa, and 5 more deals", led by the deal of the week so subject,
+ * preheader and deal box tell one story; else the count plus the best offers that fit in 50 characters. Only what the deals themselves say; no exclamation marks.
  * The old fixed subject when there are no deals, or none states a clear offer.
  */
 export function buildWeeklySubject(deals: Special[]): string {
   if (deals.length === 0) return FALLBACK_SUBJECT_PLAIN;
   const count = deals.length === 1 ? "1 Ubud deal" : `${deals.length} Ubud deals`;
+  // One lead across subject, preheader and deal box (critic, W49 and W50): the deal of the week first.
+  const lead = pickDealOfTheWeek(deals);
+  const leadOffer = lead ? offerPhrase(lead) : null;
+  if (lead && leadOffer) {
+    const offer = leadOffer.replace(/^./, (c) => c.toUpperCase());
+    const at = `${offer} at ${venueLabel(lead.venue_name, lead.venue_area)}`;
+    const more = deals.length - 1;
+    for (const line of [more > 0 ? `${at}, and ${more} more deal${more === 1 ? "" : "s"}` : at, at, `${count}: ${leadOffer}`]) {
+      if (line.length <= SUBJECT_MAX) return line;
+    }
+  }
   const offers: string[] = [];
   for (const d of [...deals].sort((a, b) => dealStrength(b) - dealStrength(a))) {
     const o = offerPhrase(d);
