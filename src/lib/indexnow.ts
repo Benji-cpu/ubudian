@@ -53,7 +53,7 @@ export function indexNowBody(urls: string[]) {
 
 /** Pages that change when the event listings do: /events, the two timetable pages and every practice hub. */
 export function eventListingPaths(): string[] {
-  return ["/events", "/ubud-tonight", "/ubud-events-this-week", ...HUBS.map((h) => `/${h.slug}`)];
+  return ["/events", "/ubud-tonight", "/ubud-events-this-week", "/ubud-this-weekend", ...HUBS.map((h) => `/${h.slug}`)];
 }
 
 /** Pages that change when a venue's deal does: /deals and each venue's own page. */

@@ -65,6 +65,7 @@ export async function Footer() {
           {[
             { href: "/ubud-tonight", label: "Ubud tonight" },
             { href: "/ubud-events-this-week", label: "This week" },
+            { href: "/ubud-this-weekend", label: "This weekend" },
             { href: "/for-venues", label: "For venues" },
           ].map((l) => (
             <Link

@@ -10,6 +10,9 @@ import {
   outboundLink,
   stillAheadToday,
   thisWeekByDay,
+  thisWeekendByDay,
+  baliWeekend,
+  weekendTitle,
   tonightTitle,
   updatedLine,
   weekAhead,
@@ -248,5 +251,64 @@ describe("listingWeek", () => {
     expect(w.days).toHaveLength(8);
     expect(weekTitle(w.from, w.to)).toBe("Ubud events this week (29 Nov–6 Dec)");
     expect(thisWeekByDay([], new Date("2026-11-29T04:00:00Z")).map((d) => d.date)).toEqual(w.days);
+  });
+});
+
+describe("thisWeekendByDay", () => {
+  const events = [
+    ev({ id: "thu", start_date: "2026-12-17", start_time: "19:00" }),
+    ev({ id: "fri", start_date: "2026-12-18", start_time: "19:00" }),
+    ev({ id: "sat", start_date: "2026-12-19", start_time: "09:00" }),
+    ev({ id: "weekly-sun", start_date: "2026-12-01", start_time: "10:00", is_recurring: true, recurrence_rule: '{"frequency":"weekly","day_of_week":0}' }),
+    ev({ id: "next-fri", start_date: "2026-12-25", start_time: "19:00" }),
+  ];
+  const dates = (d: { date: string }[]) => d.map((x) => x.date);
+
+  it("Monday to Thursday shows the coming Friday, Saturday, Sunday", () => {
+    const wed = new Date("2026-12-16T04:00:00Z"); // Wed noon Bali
+    const days = thisWeekendByDay(events, wed);
+    expect(dates(days)).toEqual(["2026-12-18", "2026-12-19", "2026-12-20"]);
+    expect(days[0].label).toBe("Friday 18 Dec");
+    expect(ids(days[0].events)).toEqual(["fri"]);
+    expect(ids(days[1].events)).toEqual(["sat"]);
+    expect(ids(days[2].events)).toEqual(["weekly-sun"]);
+    expect(days.flatMap((d) => ids(d.events))).not.toContain("thu");
+    expect(days.flatMap((d) => ids(d.events))).not.toContain("next-fri");
+  });
+
+  it("Monday morning still points at the coming weekend", () => {
+    expect(dates(thisWeekendByDay([], new Date("2026-12-14T01:00:00Z")))).toEqual(["2026-12-18", "2026-12-19", "2026-12-20"]);
+  });
+
+  it("Friday evening: today by the tonight rule, then Saturday and Sunday", () => {
+    const friLate = new Date("2026-12-18T13:00:00Z"); // Fri 9pm Bali: the 7pm event started over 30 min ago
+    const days = thisWeekendByDay(events, friLate);
+    expect(dates(days)).toEqual(["2026-12-18", "2026-12-19", "2026-12-20"]);
+    expect(days[0].label).toBe("Today · Friday 18 Dec");
+    expect(ids(days[0].events)).toEqual([]);
+    const friNoon = new Date("2026-12-18T04:00:00Z");
+    expect(ids(thisWeekendByDay(events, friNoon)[0].events)).toEqual(["fri"]);
+  });
+
+  it("Saturday drops Friday", () => {
+    const sat = new Date("2026-12-19T01:00:00Z"); // Sat 9am Bali
+    const days = thisWeekendByDay(events, sat);
+    expect(dates(days)).toEqual(["2026-12-19", "2026-12-20"]);
+    expect(days[1].label).toBe("Tomorrow · Sunday 20 Dec");
+  });
+
+  it("Sunday evening still shows Sunday, not next weekend", () => {
+    const sun = new Date("2026-12-20T12:00:00Z"); // Sun 8pm Bali
+    expect(dates(thisWeekendByDay(events, sun))).toEqual(["2026-12-20"]);
+  });
+
+  it("titles the whole weekend, whatever day it is", () => {
+    for (const iso of ["2026-12-16T04:00:00Z", "2026-12-18T04:00:00Z", "2026-12-20T12:00:00Z"]) {
+      const w = baliWeekend(new Date(iso));
+      expect(weekendTitle(w.friday, w.sunday)).toBe("Things to do in Ubud this weekend (Fri 18 – Sun 20 Dec)");
+    }
+    expect(weekendTitle("2027-01-29", "2027-01-31")).toBe("Things to do in Ubud this weekend (Fri 29 – Sun 31 Jan)");
+    expect(weekendTitle("2026-11-27", "2026-11-29")).toBe("Things to do in Ubud this weekend (Fri 27 – Sun 29 Nov)");
+    expect(weekendTitle("2026-12-25", "2026-12-27")).toBe("Things to do in Ubud this weekend (Fri 25 – Sun 27 Dec)");
   });
 });

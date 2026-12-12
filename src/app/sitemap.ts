@@ -70,6 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/events`, lastModified: listingsChanged, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/ubud-tonight`, lastModified: listingsChanged, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/ubud-events-this-week`, lastModified: listingsChanged, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/ubud-this-weekend`, lastModified: listingsChanged, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/deals`, lastModified: dealsChanged, changeFrequency: "daily", priority: 0.9 },
     // Its live numbers include the deals count, so it changes when a deal does.
     { url: `${SITE_URL}/for-venues`, lastModified: dealsChanged, changeFrequency: "weekly", priority: 0.6 },

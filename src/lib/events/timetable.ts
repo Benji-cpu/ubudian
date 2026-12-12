@@ -167,6 +167,48 @@ export function thisWeekByDay(events: Event[], now: Date = new Date()): Timetabl
   return days.map((date) => ({ date, label: dayLabel(date, today), events: byDate.get(date)!.sort(compareByTime) }));
 }
 
+/**
+ * The weekend /ubud-this-weekend is about, Friday to Sunday, Bali time. Monday to Thursday it is
+ * the coming one; from Friday to Sunday it is the one under way (so the title stays "Fri 18 – Sun 20 Dec"
+ * through Sunday).
+ */
+export function baliWeekend(now: Date = new Date()): { friday: string; saturday: string; sunday: string } {
+  const bali = nowInBali(now);
+  const dow = bali.dayOfWeek;
+  const friday = dow >= 1 && dow <= 4 ? addDays(bali.dateStr, 5 - dow) : addDays(bali.dateStr, dow === 5 ? 0 : dow === 6 ? -1 : -2);
+  return { friday, saturday: addDays(friday, 1), sunday: addDays(friday, 2) };
+}
+
+/** "Fri 18 – Sun 20 Dec", or "Fri 29 Jan – Sun 31 Jan" across a month. */
+export function weekendSpan(friday: string, sunday: string): string {
+  const a = parts(friday);
+  const b = parts(sunday);
+  const from = `${a.day.slice(0, 3)} ${a.d}${a.month === b.month ? "" : ` ${a.month}`}`;
+  return `${from} – ${b.day.slice(0, 3)} ${b.d} ${b.month}`;
+}
+
+export function weekendTitle(friday: string, sunday: string): string {
+  return `Things to do in Ubud this weekend (${weekendSpan(friday, sunday)})`;
+}
+
+/**
+ * The Bali weekend, day by day. Monday to Thursday: the coming Friday, Saturday and Sunday. Friday
+ * to Sunday: today (the /ubud-tonight rule, so ended events are gone) to Sunday. On a Sunday
+ * evening it still shows Sunday, with whatever is left.
+ */
+export function thisWeekendByDay(events: Event[], now: Date = new Date()): TimetableDay[] {
+  const today = nowInBali(now).dateStr;
+  const { friday, saturday, sunday } = baliWeekend(now);
+  const days = [friday, saturday, sunday].filter((d) => d >= today);
+  const byDate = new Map<string, Event[]>(days.map((d) => [d, []]));
+  if (byDate.has(today)) byDate.get(today)!.push(...stillAheadToday(events, now));
+  const later = days.filter((d) => d > today);
+  if (later.length > 0) {
+    for (const e of occurrencesBetween(events, later[0], later[later.length - 1])) byDate.get(e.start_date)?.push(e);
+  }
+  return days.map((date) => ({ date, label: dayLabel(date, today), events: byDate.get(date)!.sort(compareByTime) }));
+}
+
 /** Does the listing suit this archetype: tagged for it, or in one of its categories. */
 export function matchesArchetype(event: Pick<Event, "archetype_tags" | "category">, archetype: ArchetypeId): boolean {
   if (event.archetype_tags?.includes(archetype)) return true;

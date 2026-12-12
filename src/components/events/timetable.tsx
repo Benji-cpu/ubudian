@@ -98,7 +98,7 @@ export function TimetableSubscribe({ source }: { source: string }) {
 }
 
 /** The practice hubs and the other timetable pages, for readers and for search. */
-export function TimetableLinks({ current }: { current: "tonight" | "week" }) {
+export function TimetableLinks({ current }: { current: "tonight" | "week" | "weekend" }) {
   const pill =
     "rounded-full border border-brand-gold/30 px-4 py-1.5 text-sm text-foreground transition-colors hover:border-brand-gold hover:bg-brand-gold/10";
   return (
@@ -120,15 +120,21 @@ export function TimetableLinks({ current }: { current: "tonight" | "week" }) {
         ))}
       </div>
       <div className="mt-6 flex flex-wrap gap-x-6 text-sm">
-        {current === "tonight" ? (
-          <Link href="/ubud-events-this-week" className={linkClass}>
-            Ubud events this week <ArrowRight className="h-4 w-4" aria-hidden />
-          </Link>
-        ) : (
+        {current !== "tonight" ? (
           <Link href="/ubud-tonight" className={linkClass}>
             Things to do in Ubud tonight <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
-        )}
+        ) : null}
+        {current !== "week" ? (
+          <Link href="/ubud-events-this-week" className={linkClass}>
+            Ubud events this week <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        ) : null}
+        {current !== "weekend" ? (
+          <Link href="/ubud-this-weekend" className={linkClass}>
+            Ubud this weekend <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        ) : null}
         <Link href="/events" className={linkClass}>
           The full calendar <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
