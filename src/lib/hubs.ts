@@ -55,6 +55,17 @@ export const HUBS: HubConfig[] = [
     ],
   },
   {
+    slug: "conscious-movement-ubud",
+    title: "Conscious Movement and Dance Classes in Ubud",
+    metaDescription:
+      "Conscious movement in Ubud: somatic dance, 5Rhythms, contact and partner dance, embodied movement classes and dance socials. Weekly classes and one-off events, updated daily.",
+    vibeTags: ["conscious-movement", "partner-dance"],
+    intro: [
+      "Not a dance class with steps to learn. Conscious movement in Ubud means somatic practice, free dance and improvisation, partner work and playful socials, where the point is to listen to the body rather than perform for the mirror.",
+      "Below: the weekly movement classes and the one-off workshops and socials currently on Ubud's calendar, from Penestanan shalas to Paradiso and the Yoga Barn, updated daily as new events are announced.",
+    ],
+  },
+  {
     slug: "tantra-ubud",
     title: "Tantra Workshops in Ubud",
     metaDescription:

@@ -52,7 +52,7 @@ describe("the pages each change touches", () => {
     expect(paths).toContain("/ecstatic-dance-ubud");
     expect(paths).toContain("/kirtan-ubud");
     expect(paths).toContain("/pyramids-of-chi-schedule");
-    expect(paths).toHaveLength(4 + 12);
+    expect(paths).toHaveLength(4 + 13);
   });
 
   it("deals: /deals and each venue's page", () => {
