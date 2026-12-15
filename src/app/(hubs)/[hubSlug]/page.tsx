@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { HUBS, getHub, isVenueHub } from "@/lib/hubs";
 import { NewsletterSignup } from "@/components/layout/newsletter-signup";
 import { HubJsonLd } from "@/components/hubs/hub-json-ld";
+import { WeeklyDeals } from "@/components/specials/weekly-deals";
 import { EventGridCard } from "@/components/events/event-grid-card";
 import { stripEmbeddings } from "@/lib/events/strip-embedding";
 import { visibleListings } from "@/lib/events/listing-checks";
@@ -168,6 +169,8 @@ export default async function HubPage({
             .
           </p>
         )}
+
+        <WeeklyDeals pageSlug={hub.slug} venueNames={hub.venueNames} />
 
         <section className="mt-14 rounded-xl border border-brand-gold/20 px-4 py-10 text-center">
           <div className="mx-auto max-w-xl">

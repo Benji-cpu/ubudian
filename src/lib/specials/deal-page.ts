@@ -212,12 +212,14 @@ function hash(text: string): number {
 /**
  * "More deals in Ubud": up to `limit` deals at other venues, one per venue
  * (its lead deal). Each venue page starts the list at a different venue, so
- * the same three don't sit under every page.
+ * the same three don't sit under every page. Hubs can seed the rotation
+ * with their page slug independently of the venue to exclude.
  */
 export function moreDeals<T extends Pick<Special, "venue_name" | "title" | "price_idr" | "normal_price_idr">>(
   deals: T[],
   slug: string,
-  limit = 3
+  limit = 3,
+  seed = slug
 ): T[] {
   const byVenue = new Map<string, T[]>();
   for (const d of deals) {
@@ -227,7 +229,7 @@ export function moreDeals<T extends Pick<Special, "venue_name" | "title" | "pric
   }
   const pool = [...byVenue.keys()].sort().map((s) => leadDeal(byVenue.get(s)!)!);
   if (pool.length === 0) return [];
-  const k = hash(slug) % pool.length;
+  const k = hash(seed) % pool.length;
   return [...pool.slice(k), ...pool.slice(0, k)].slice(0, limit);
 }
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OutboundListBeacon } from "@/components/events/outbound-list-beacon";
+import { WeeklyDeals } from "@/components/specials/weekly-deals";
 import { TimetableJsonLd, TimetableLinks, TimetableNotes, TimetableRow, TimetableSubscribe } from "@/components/events/timetable";
 import { nowInBali } from "@/lib/events/bali-time";
 import { compareByTime, eventCount, longDate, stillAheadToday, TIMETABLE_SCOPE, tonightTitle, updatedLine } from "@/lib/events/timetable";
@@ -78,6 +79,8 @@ export default async function UbudTonightPage() {
             .
           </p>
         )}
+
+        <WeeklyDeals pageSlug="ubud-tonight" />
 
         <div className="mt-8">
           <TimetableSubscribe source="ubud_tonight" />

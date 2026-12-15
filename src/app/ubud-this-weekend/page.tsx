@@ -1,5 +1,7 @@
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { WeeklyDeals } from "@/components/specials/weekly-deals";
 import { OutboundListBeacon } from "@/components/events/outbound-list-beacon";
 import { SpecialCard } from "@/components/specials/special-card";
 import { TimetableJsonLd, TimetableLinks, TimetableNotes, TimetableRow, TimetableSubscribe } from "@/components/events/timetable";
@@ -83,21 +85,24 @@ export default async function UbudThisWeekendPage() {
 
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
         <div className="space-y-10">
-          {days.map((d) => (
-            <section key={d.date} id={`day-${d.date}`} className="scroll-mt-20">
-              <h2 className="border-b border-brand-gold/30 pb-2 font-serif text-2xl text-brand-deep-green dark:text-brand-gold">
-                {d.label}
-              </h2>
-              {d.events.length > 0 ? (
-                <ul className="divide-y divide-border">
-                  {d.events.map((e) => (
-                    <TimetableRow key={`${e.id}-${e.start_date}`} event={e} />
-                  ))}
-                </ul>
-              ) : (
-                <p className="py-4 text-muted-foreground">Nothing listed yet. New events are added every night.</p>
-              )}
-            </section>
+          {days.map((d, i) => (
+            <Fragment key={d.date}>
+              <section id={`day-${d.date}`} className="scroll-mt-20">
+                <h2 className="border-b border-brand-gold/30 pb-2 font-serif text-2xl text-brand-deep-green dark:text-brand-gold">
+                  {d.label}
+                </h2>
+                {d.events.length > 0 ? (
+                  <ul className="divide-y divide-border">
+                    {d.events.map((e) => (
+                      <TimetableRow key={`${e.id}-${e.start_date}`} event={e} />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="py-4 text-muted-foreground">Nothing listed yet. New events are added every night.</p>
+                )}
+              </section>
+              {i === 0 && <WeeklyDeals pageSlug="ubud-this-weekend" liveDeals={specials} />}
+            </Fragment>
           ))}
 
           {deals.length > 0 ? (
