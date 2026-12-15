@@ -4,6 +4,7 @@ import {
   format,
   isSameDay,
   isSameMonth,
+  parseISO,
   isSameYear,
 } from "date-fns"
 
@@ -35,11 +36,12 @@ export function isRecentlyAddedEvent(createdAt: string, startDate: string): bool
 }
 
 export function formatEventDate(startDate: string, endDate?: string | null): string {
-  const start = new Date(startDate)
-  if (!endDate || isSameDay(start, new Date(endDate))) {
+  // A Bali calendar date must keep its day even west of UTC.
+  const start = parseISO(startDate)
+  const end = endDate ? parseISO(endDate) : null
+  if (!end || isSameDay(start, end)) {
     return format(start, "EEEE, MMMM d, yyyy")
   }
-  const end = new Date(endDate)
   if (isSameMonth(start, end)) {
     return `${format(start, "MMMM d")} – ${format(end, "d, yyyy")}`
   }

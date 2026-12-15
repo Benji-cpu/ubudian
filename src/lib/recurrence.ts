@@ -4,6 +4,7 @@ import {
   addMonths,
   isBefore,
   startOfDay,
+  parseISO,
 } from "date-fns";
 
 export interface RecurrenceRule {
@@ -164,13 +165,14 @@ export function expandRecurrence(
   rangeEnd: Date
 ): Date[] {
   const rule = parseRecurrenceRule(event.recurrence_rule);
-  if (!rule) return [new Date(event.start_date)];
+  // Seed and until are calendar dates, like the local-midnight range bounds.
+  const seed = startOfDay(parseISO(event.start_date));
+  if (!rule) return [seed];
 
-  const seed = startOfDay(new Date(event.start_date));
   const start = startOfDay(rangeStart);
   // A series that has ended emits nothing past its last day. `until` is
   // inclusive; `rangeEnd` is exclusive, so the cap is the day after.
-  const untilExclusive = rule.until ? addDays(startOfDay(new Date(rule.until)), 1) : null;
+  const untilExclusive = rule.until ? addDays(startOfDay(parseISO(rule.until)), 1) : null;
   const end =
     untilExclusive && isBefore(untilExclusive, startOfDay(rangeEnd))
       ? untilExclusive

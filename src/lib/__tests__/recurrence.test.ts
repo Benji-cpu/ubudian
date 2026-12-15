@@ -16,12 +16,13 @@ describe("parseRecurrenceRule", () => {
   });
 });
 
+// Range arguments are local calendar days, including west of UTC.
 describe("expandRecurrence", () => {
   it("returns single date for non-recurring event", () => {
     const dates = expandRecurrence(
       { start_date: "2026-03-15", recurrence_rule: null },
-      new Date("2026-03-01"),
-      new Date("2026-03-31")
+      new Date("2026-03-01T00:00:00"),
+      new Date("2026-03-31T00:00:00")
     );
     expect(dates).toHaveLength(1);
   });
@@ -29,8 +30,8 @@ describe("expandRecurrence", () => {
   it("expands weekly recurrence within range", () => {
     const dates = expandRecurrence(
       { start_date: "2026-03-01", recurrence_rule: '{"frequency":"weekly"}' },
-      new Date("2026-03-01"),
-      new Date("2026-03-31")
+      new Date("2026-03-01T00:00:00"),
+      new Date("2026-03-31T00:00:00")
     );
     // March 1, 8, 15, 22, 29 = 5 weeks
     expect(dates.length).toBeGreaterThanOrEqual(4);
@@ -40,17 +41,17 @@ describe("expandRecurrence", () => {
   it("expands daily recurrence within range", () => {
     const dates = expandRecurrence(
       { start_date: "2026-03-01", recurrence_rule: '{"frequency":"daily"}' },
-      new Date("2026-03-01"),
-      new Date("2026-03-08")
+      new Date("2026-03-01T00:00:00"),
+      new Date("2026-03-08T00:00:00")
     );
-    expect(dates).toHaveLength(7);
+    expect(dates.map((date) => date.getDate())).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
   it("expands biweekly recurrence", () => {
     const dates = expandRecurrence(
       { start_date: "2026-03-01", recurrence_rule: '{"frequency":"biweekly"}' },
-      new Date("2026-03-01"),
-      new Date("2026-04-30")
+      new Date("2026-03-01T00:00:00"),
+      new Date("2026-04-30T00:00:00")
     );
     // Every 2 weeks from March 1: Mar 1, Mar 15, Mar 29, Apr 12, Apr 26
     expect(dates.length).toBeGreaterThanOrEqual(4);
@@ -59,8 +60,8 @@ describe("expandRecurrence", () => {
   it("expands monthly recurrence", () => {
     const dates = expandRecurrence(
       { start_date: "2026-01-15", recurrence_rule: '{"frequency":"monthly"}' },
-      new Date("2026-01-01"),
-      new Date("2026-06-30")
+      new Date("2026-01-01T00:00:00"),
+      new Date("2026-06-30T00:00:00")
     );
     // Jan 15, Feb 15, Mar 15, Apr 15, May 15, Jun 15
     expect(dates).toHaveLength(6);
@@ -69,11 +70,11 @@ describe("expandRecurrence", () => {
   it("excludes dates before range start", () => {
     const dates = expandRecurrence(
       { start_date: "2026-01-01", recurrence_rule: '{"frequency":"weekly"}' },
-      new Date("2026-03-01"),
-      new Date("2026-03-31")
+      new Date("2026-03-01T00:00:00"),
+      new Date("2026-03-31T00:00:00")
     );
     dates.forEach((d) => {
-      expect(d.getTime()).toBeGreaterThanOrEqual(new Date("2026-03-01").getTime());
+      expect(d.getTime()).toBeGreaterThanOrEqual(new Date("2026-03-01T00:00:00").getTime());
     });
   });
 });
@@ -136,8 +137,8 @@ describe("series end (until)", () => {
   it("stops expanding at until", () => {
     const dates = expandRecurrence(
       { start_date: "2026-03-01", recurrence_rule: '{"frequency":"weekly","until":"2026-03-15"}' },
-      new Date("2026-03-01"),
-      new Date("2026-03-31")
+      new Date("2026-03-01T00:00:00"),
+      new Date("2026-03-31T00:00:00")
     );
     expect(dates.map((d) => d.getDate())).toEqual([1, 8, 15]);
   });
