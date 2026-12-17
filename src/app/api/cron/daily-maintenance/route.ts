@@ -199,8 +199,11 @@ export async function GET(request: Request) {
     };
   });
 
-  // Ubud deals: email each venue a week before its deals lapse.
-  const specialsReconfirm: ReconfirmRunResult = await sendDueReconfirms({ dryRun }).catch((err) => {
+  // Ubud deals: count the venues whose deals lapse within a week, but send nothing.
+  // Renewal notes go out by hand through the outreach tool, which enforces Ben's contact
+  // limit (never a third unanswered message in a row). This automatic email bypassed it:
+  // on 17 Dec 2026 it wrote to a venue that had 5 of our emails unanswered.
+  const specialsReconfirm: ReconfirmRunResult = await sendDueReconfirms({ dryRun: true }).catch((err) => {
     errors.push(`sendDueReconfirms: ${err?.message ?? String(err)}`);
     return { due: 0, venues: 0, sent: 0, failed: 0 };
   });
