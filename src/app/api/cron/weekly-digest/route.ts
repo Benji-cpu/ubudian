@@ -107,13 +107,11 @@ export async function POST(request: Request) {
     : [];
 
   const issueNumber = issueNumberFor(bali.dateStr);
-  const deals = includeDeals
-    ? pickWeeklyDeals(await getLiveSpecials(), bali.dayOfWeek, undefined, issueNumber)
-    : [];
-
-  // Komang's hand-written opener for this send date, when one is committed; else the email builds a factual line.
   const opener = readWeeklyOpener(bali.dateStr);
-  const subject = buildWeeklySubject(deals);
+  const deals = includeDeals
+    ? pickWeeklyDeals(await getLiveSpecials(), bali.dayOfWeek, undefined, issueNumber, opener)
+    : [];
+  const subject = buildWeeklySubject(deals, opener);
 
   const recipients = digestRecipients(
     (profilesRes.data ?? []) as DigestProfile[],

@@ -1,4 +1,6 @@
 import { GREEN, GOLD, CREAM, CHARCOAL, esc, fmtEmailDate, emailFooter } from "@/lib/email/brand";
+import { cleanOpener } from "@/lib/email/weekly-opener";
+import { cleanLabel, clip } from "@/lib/email/weekly-text";
 import { ARCHETYPES } from "@/lib/quiz-data";
 import { formatEventTime } from "@/lib/utils";
 import {
@@ -26,11 +28,11 @@ const ALSO_ON_LIMIT = 3;
 export function pickLineWithoutTimes(why: string): string {
   const timey = /\b\d{1,2}(?:[:.]\d{2})?\s?(?:am|pm)\b|\bfrom\s+\d{1,2}\b|\b\d{1,2}:\d{2}\b/i;
   const kept = why.split(/(?<=[.!?])\s+/).filter((sentence) => !timey.test(sentence));
-  return kept.join(" ").trim();
+  return clip(kept.join(" ").trim(), why.length);
 }
 
 export function eventEmailTitle(title: string): string {
-  return title.replace(/\.\s+(?=w\/)/i, " ").replace(/\bw\/\s?/gi, "with ");
+  return cleanLabel(title).replace(/\.\s+(?=w\/)/i, " ").replace(/\bw\/\s?/gi, "with ");
 }
 
 const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -43,8 +45,7 @@ export function eventBlurb(e: Pick<Event, "title" | "short_description" | "descr
   for (const source of [e.short_description, e.description]) {
     const text = (source ?? "").replace(/\s+/g, " ").trim();
     if (!text) continue;
-    const firstSentence = text.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? text;
-    const line = firstSentence.length <= 140 ? firstSentence : `${text.slice(0, 139).trimEnd()}…`;
+    const line = clip(text, 140, true);
     const t = plain(e.title);
     const l = plain(line);
     if (l && l !== t && !t.startsWith(l) && !l.startsWith(t)) return line;
@@ -77,7 +78,7 @@ export function buildWeeklyDigestEmailHtml(opts: {
   const withDeals = deals.length > 0;
   const a = archetype ? ARCHETYPES[archetype] : null;
 
-  const written = opener?.trim() || "";
+  const written = cleanOpener(opener ?? "");
   const eventTotal = picks.length + events.length;
   const introText = written
     ? written
@@ -91,11 +92,11 @@ export function buildWeeklyDigestEmailHtml(opts: {
     ? `<p style="margin:8px 0 0;font-size:14px;color:${CHARCOAL}aa;font-family:Georgia,serif;font-style:italic;">Komang</p>`
     : "";
 
-  // Deal of the week: the strongest deal, big, with how to claim it; the rest follow as "More deals".
-  const star = withDeals ? pickDealOfTheWeek(deals) : null;
+  // Deal of the week: the opener’s deal or the strongest one, with how to claim it; the rest follow as "More deals".
+  const star = withDeals ? pickDealOfTheWeek(deals, written) : null;
   const restDeals = star ? deals.filter((d) => d.id !== star.id) : deals;
   const starHtml = star ? dealOfTheWeekHtml(star, siteUrl) : "";
-  const forwardHtml = star ? forwardAskHtml(siteUrl) : "";
+  const forwardHtml = star ? forwardAskHtml(siteUrl, star) : "";
   const heading = (text: string) => `
   <tr><td style="padding:22px 32px 4px;">
     <p style="margin:0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${GOLD};font-family:Georgia,serif;">${text}</p>
@@ -126,7 +127,7 @@ export function buildWeeklyDigestEmailHtml(opts: {
   const pickRows = picks.map((p) => eventRow(p.event, p.why)).join("");
   const rows = events.map((e) => eventRow(e)).join("");
 
-  const preheader = withDeals ? buildPreheader(deals, picks.length + events.length) : "";
+  const preheader = withDeals ? buildPreheader(deals, eventTotal, written) : "";
   const preheaderHtml = preheader
     ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${esc(preheader)}</div>`
     : "";
@@ -166,7 +167,7 @@ ${preheaderHtml}
     </p>
     <p style="margin:12px 0 0;font-size:14px;line-height:1.6;color:${CHARCOAL};font-family:Georgia,serif;">Komang, The Ubudian</p>
     <p style="margin:12px 0 0;font-size:12px;line-height:1.6;color:${CHARCOAL}99;font-family:Georgia,serif;">
-      A friend can sign up at <a href="${siteUrl}/newsletter" style="color:${GREEN};">theubudian.life/newsletter</a>.
+      A friend can <a href="${siteUrl}/newsletter" style="color:${GREEN};">sign up here.</a>
     </p>
   </td></tr>
   ${emailFooter(unsubUrl)}
@@ -183,13 +184,14 @@ function button(href: string, label: string, primary: boolean): string {
     : `<td style="border:1px solid ${GREEN};border-radius:6px;"><a href="${href}" style="display:inline-block;padding:11px 22px;font-size:14px;color:${GREEN};text-decoration:none;font-family:Georgia,serif;">${label}</a></td>`;
 }
 
-/** The forward ask, directly under the Deal of the week: the share link opens WhatsApp with the sign-up page. */
-export function forwardAskHtml(siteUrl: string): string {
-  const wa = `https://wa.me/?text=${encodeURIComponent(`Ubud's best deals and what's on, one email every Wednesday: ${siteUrl}/newsletter`)}`;
+/** The forward ask, directly under the Deal of the week: share the offer and its venue page. */
+export function forwardAskHtml(siteUrl: string, deal: Special): string {
+  const link = `${siteUrl}${venuePath(deal.venue_name) ?? "/deals"}`;
+  const wa = `https://wa.me/?text=${encodeURIComponent(`${dealTitle(deal)} at ${deal.venue_name} ${link}`)}`;
   return `
   <tr><td style="padding:0 32px 8px;">
     <p style="margin:0;font-size:14px;line-height:1.6;color:${CHARCOAL};font-family:Georgia,serif;">
-      <a href="${wa}" style="color:${GREEN};font-weight:bold;">Forward this to a friend in Ubud</a>: send them the deal on WhatsApp.
+      Going together? Send this deal on <a href="${wa}" style="color:${GREEN};font-weight:bold;">WhatsApp.</a>
     </p>
   </td></tr>`;
 }
@@ -209,7 +211,7 @@ export function dealOfTheWeekHtml(s: Special, siteUrl: string): string {
   // The blurb unless it only repeats the claim line shown below it.
   const rawBlurb = dealBlurb(s);
   const claim = lines.filter((l) => !l.startsWith("Show this email")).join(" ");
-  const blurb = rawBlurb && !(claim && (claim.includes(rawBlurb) || rawBlurb.includes(claim))) ? rawBlurb : null;
+  const blurb = rawBlurb && !(claim && (claim.includes(rawBlurb) || rawBlurb.includes(claim))) ? clip(rawBlurb, 180) : null;
   const link = `${siteUrl}${venuePath(s.venue_name) ?? "/deals"}`;
   return `
   <tr><td style="padding:12px 32px 16px;">
@@ -218,7 +220,7 @@ export function dealOfTheWeekHtml(s: Special, siteUrl: string): string {
       ${photo}
       <a href="${link}" style="text-decoration:none;"><p style="margin:0;font-size:26px;line-height:1.25;color:${GREEN};font-family:Georgia,serif;font-weight:500;">${esc(dealTitle(s))}</p></a>
       <p style="margin:6px 0 0;font-size:15px;color:${CHARCOAL};font-family:Georgia,serif;">${where}${when ? ` · ${esc(when)}` : ""}</p>
-      ${blurb ? `<p style="margin:8px 0 0;font-size:13px;line-height:1.5;color:${CHARCOAL};font-family:Georgia,serif;">${esc(blurb.length <= 180 ? blurb : `${blurb.slice(0, 179).trimEnd()}…`)}</p>` : ""}
+      ${blurb ? `<p style="margin:8px 0 0;font-size:13px;line-height:1.5;color:${CHARCOAL};font-family:Georgia,serif;">${esc(blurb)}</p>` : ""}
       ${how ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid ${GOLD}44;">${how}</div>` : ""}
     </td></tr></table>
   </td></tr>`;

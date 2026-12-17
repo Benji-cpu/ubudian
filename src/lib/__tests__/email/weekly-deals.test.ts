@@ -284,13 +284,61 @@ describe("weekly subject, deal of the week and openers", () => {
   });
 });
 
+describe("the opener's venue", () => {
+  const bam = deal({ venue_name: "Bam Bam Padel Recovery Spa", title: "Free sauna with a booking", source: "form" });
+  const small = deal({ venue_name: "Moksa Ubud", title: "20% off lunch", weekdays: [3] });
+  const big = deal({ venue_name: "Moksa Ubud", title: "35% off dinner" });
+  const pool = [bam, small, big];
+  const opener = "Try mOKSa’s dinner this week.";
+
+  it("leads with the strongest matching offer in the subject, preheader and box", () => {
+    expect(pickDealOfTheWeek(pool, opener)).toBe(big);
+    expect(pickDealOfTheWeek(pool, "Dinner at MOKSA UBUD.")).toBe(big);
+    expect(pickDealOfTheWeek(pool, "Bam Bam has a sauna.")).toBe(bam);
+    expect(buildWeeklySubject(pool, opener)).toBe("35% off dinner at Moksa Ubud, and 2 more deals");
+    expect(buildPreheader(pool, 5, opener)).toMatch(/^35% off dinner at Moksa Ubud/);
+  });
+
+  it("reserves a slot before venue selection and rotation, keeping source and day checks", () => {
+    const other = Array.from({ length: 8 }, (_, i) => deal({ venue_name: `Cafe ${i}` }));
+    const all = [...pool, ...other, { ...big, title: "Free tea", website_url: null }, { ...big, title: "Free rice", days_stated: false }];
+    expect(pickWeeklyDeals(all, 3, 6, 1)).not.toContain(big);
+    const picked = pickWeeklyDeals(all, 3, 6, 1, opener);
+    expect(picked).toHaveLength(6);
+    expect(picked[0]).toBe(big);
+    expect(picked).not.toContain(small);
+  });
+
+  it("keeps the original selection and order without a whole venue name or short form", () => {
+    const note = "A walk from Amoksa to Ubud.";
+    expect(pickDealOfTheWeek(pool, note)).toBe(bam);
+    expect(pickWeeklyDeals(pool, 3, 2, 1, note)).toEqual(pickWeeklyDeals(pool, 3, 2, 1));
+    expect(buildWeeklySubject(pool, note)).toBe(buildWeeklySubject(pool));
+    expect(buildPreheader(pool, 2, note)).toBe(buildPreheader(pool, 2));
+  });
+
+  it("uses the named venue even when its title has no percentage or free item", () => {
+    const brunch = { ...big, title: "Two-for-one brunch" };
+    expect(pickDealOfTheWeek([bam, brunch], opener)).toBe(brunch);
+    expect(buildWeeklySubject([bam, brunch], opener)).toContain("Two-for-one brunch at Moksa Ubud");
+  });
+});
+
 describe("clip", () => {
-  it("never cuts mid-word", () => {
-    const text = "Free gulab jamun on bills above IDR 300k and a welcome drink for every guest who mentions us at the counter";
-    const out = clip(text, 60);
-    expect(out.endsWith("…")).toBe(true);
-    expect(text.startsWith(out.slice(0, -1))).toBe(true);
-    expect(text[out.length - 1]).toBe(" ");
+  it("omits a run-on without a safe stopping point", () => {
+    expect(clip("Free gulab jamun on bills above IDR 300k and a welcome drink for every guest", 60)).toBe("");
+    expect(clip("Meet on Jl. Raya Ubud at 7.30 tomorrow morning.", 27)).toBe("");
+  });
+  it("keeps all complete sentences even when they fill less than half the space", () => {
+    expect(clip("Come in. Hungry? " + "word ".repeat(25), 60)).toBe("Come in. Hungry?");
+  });
+  it("ends the last fitting clause with a full stop and skips price separators", () => {
+    expect(clip("Tea is included, lunch costs IDR 150,000; " + "word ".repeat(25), 48)).toBe("Tea is included, lunch costs IDR 150,000.");
+    expect(clip("Lunch costs IDR 150,000 for two people.", 21)).toBe("");
+  });
+  it("drops a fragment already cut off in the listing", () => {
+    expect(clip("Bring a mat. No need to…", 40)).toBe("Bring a mat.");
+    expect(clip("No need to...", 40)).toBe("");
   });
   it("prefers a full sentence when one fits", () => {
     expect(clip("Three thalis daily. Free dessert with every thali and more besides for the table.", 36)).toBe("Three thalis daily.");

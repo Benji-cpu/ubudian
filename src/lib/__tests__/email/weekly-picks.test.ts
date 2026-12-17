@@ -64,11 +64,38 @@ describe("weekly email layout", () => {
   } as Parameters<typeof buildWeeklyDigestEmailHtml>[0]["deals"] extends (infer T)[] | undefined ? T : never;
   const html = buildWeeklyDigestEmailHtml({ ...base, events: [ev("a")], deals: [moksa, { ...moksa, id: "2", venue_name: "Other", title: "20% off massage" }], opener: "Moksa has a new dessert.\n\nTry it." });
   it("puts the deal of the week first, then the forward ask, buttons and reply line", () => {
-    const order = ["Moksa has a new dessert.", "Deal of the week", "Show this email at Moksa.", "Forward this to a friend in Ubud", "More deals this week", "See all deals", "See all events", "Reply and tell me which deal you used", "Komang, The Ubudian"];
+    const order = ["Moksa has a new dessert.", "Deal of the week", "Show this email at Moksa.", "Going together? Send this deal on", "More deals this week", "See all deals", "See all events", "Reply and tell me which deal you used", "Komang, The Ubudian"];
     const at = order.map((t) => html.indexOf(t));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((x, y) => x - y)).toEqual(at);
     expect(html).not.toContain("Ben");
+  });
+  it("keeps punctuation inside each link and shares the featured deal", () => {
+    expect(html).toMatch(/Going together\? Send this deal on <a [^>]+>WhatsApp\.<\/a>\s*<\/p>/);
+    expect(html).toMatch(/A friend can <a [^>]+\/newsletter"[^>]*>sign up here\.<\/a>\s*<\/p>/);
+    const share = html.match(/https:\/\/wa\.me\/\?text=([^"]+)/);
+    expect(decodeURIComponent(share![1])).toBe("Free dessert with every main at Moksa https://theubudian.life/deals/moksa");
+  });
+  it("follows the opener even with another venue first and clips both deal blurbs cleanly", () => {
+    const tail = "another word ".repeat(20);
+    const deals = [
+      { ...moksa, id: "b", venue_name: "Bam Bam", title: "Free sauna", description: "Book a court first. " + tail },
+      { ...moksa, venue_name: "Moksa Ubud", description: "The kitchen chooses the dessert, " + tail },
+    ];
+    const issue = buildWeeklyDigestEmailHtml({ ...base, events: [], deals, opener: "Moksa's team wrote to us." });
+    expect(issue).toMatch(/<div [^>]+>Free dessert with every main at Moksa Ubud/);
+    expect(issue.split("Deal of the week")[1].split("More deals this week")[0]).toContain("Show this email at Moksa Ubud.");
+    expect(issue).toContain("The kitchen chooses the dessert.</p>");
+    expect(issue).toContain("Book a court first.</p>");
+    expect(issue).not.toMatch(/another word|…|\.{3}/);
+  });
+  it("keeps imported ellipses out of titles, claims and event picks", () => {
+    const issue = buildWeeklyDigestEmailHtml({
+      ...base, events: [], deals: [{ ...moksa, title: "Free dessert…", description: "Mention The Ubudian to get..." }],
+      picks: [{ event: ev("a", { title: "Gamelan..." }), why: "Hear the youth ensemble. Bring a…" }],
+    });
+    expect(issue).toContain("Hear the youth ensemble.</p>");
+    expect(issue).not.toMatch(/…|\.{3}|Mention The Ubudian to get/);
   });
   it("has no photo markup without photos, and a thumbnail with one", () => {
     expect(html).not.toContain("<img");

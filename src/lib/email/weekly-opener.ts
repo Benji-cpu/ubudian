@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { clip } from "@/lib/email/weekly-text";
 
 /** Longest opener we will print: a short note, not an essay. */
 export const OPENER_MAX = 600;
@@ -17,7 +18,7 @@ export function cleanOpener(raw: string): string {
     .map((p) => p.replace(/\s+/g, " ").trim())
     .filter(Boolean)
     .join("\n\n");
-  return text.length <= OPENER_MAX ? text : `${text.slice(0, OPENER_MAX - 1).trimEnd()}…`;
+  return clip(text, OPENER_MAX);
 }
 
 /**

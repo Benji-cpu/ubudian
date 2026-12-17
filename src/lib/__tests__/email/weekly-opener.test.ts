@@ -17,6 +17,8 @@ describe("readWeeklyOpener", () => {
     expect(readWeeklyOpener("2026-12-16", dir)).toBeNull();
   });
   it("caps a long opener", () => {
-    expect(cleanOpener("a ".repeat(500)).length).toBeLessThanOrEqual(600);
+    expect(cleanOpener("Moksa is open. " + "a ".repeat(500))).toBe("Moksa is open.");
+    expect(cleanOpener("Bring a friend, " + "a ".repeat(500))).toBe("Bring a friend.");
+    expect(cleanOpener("a ".repeat(500))).toBe("");
   });
 });

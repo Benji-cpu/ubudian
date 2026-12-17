@@ -1,6 +1,7 @@
 import { GREEN, GOLD, CHARCOAL, esc } from "@/lib/email/brand";
 import { daysUnknown, formatDays, formatIdr, formatWeekdays } from "@/lib/specials";
 import { dealImageUrl, fromTheVenue, redemptionLine, venuePath } from "@/lib/specials/deal-page";
+import { cleanLabel, clip } from "@/lib/email/weekly-text";
 import type { Special } from "@/types";
 
 /** Where the deals live on the site. One constant, so a rename is one line. */
@@ -69,13 +70,18 @@ export function pickWeeklyDeals(
   specials: Special[],
   dayOfWeek: number,
   limit = WEEKLY_DEAL_LIMIT,
-  issueNumber = 0
+  issueNumber = 0,
+  opener?: string | null
 ): Special[] {
   const rank = (s: Special) => (isPlainHappyHour(s) ? 2 : 0) + (hasSetDays(s) ? 0 : 1);
+  // Look before the one-per-venue choice and rotation can lose the offer Komang wrote about.
+  const eligible = specials.filter((s) => dealSourceUrl(s) !== null && !daysUnknown(s));
+  const lead = openerDeal(eligible, opener);
+  const leadKey = lead?.venue_name.trim().toLowerCase();
   const bestPerVenue = new Map<string, Special>();
-  for (const s of specials) {
-    if (dealSourceUrl(s) === null || daysUnknown(s)) continue;
+  for (const s of eligible) {
     const key = s.venue_name.trim().toLowerCase();
+    if (key === leadKey) continue;
     const held = bestPerVenue.get(key);
     if (!held || betterForVenue(s, held, rank) < 0) bestPerVenue.set(key, s);
   }
@@ -102,11 +108,11 @@ export function pickWeeklyDeals(
 
   const hh = happyHours
     .sort((a, b) => Number(hasSetDays(b)) - Number(hasSetDays(a)) || a.venue_name.localeCompare(b.venue_name))
-    .slice(0, MAX_HAPPY_HOURS);
+    .slice(0, lead && isPlainHappyHour(lead) ? MAX_HAPPY_HOURS - 1 : MAX_HAPPY_HOURS);
   // Each issue starts `limit` further down the list, so consecutive issues
   // don't repeat the same deals (issue 0 = 7 Oct 2026).
-  const ordered = [...spread, ...everyDay, ...hh];
-  return rotate(ordered, issueNumber * limit).slice(0, limit);
+  const rotated = rotate([...spread, ...everyDay, ...hh], issueNumber * limit);
+  return (lead ? [lead, ...rotated] : rotated).slice(0, limit);
 }
 
 function rotate<T>(items: T[], by: number): T[] {
@@ -163,16 +169,18 @@ function emailHours(start: string | null, end: string | null): string | null {
 }
 
 /** The inbox preview line: the first two deals, then the event count. */
-export function buildPreheader(deals: Special[], eventCount: number): string {
-  const full = preheaderFor(deals.slice(0, 2), eventCount);
+export function buildPreheader(deals: Special[], eventCount: number, opener?: string | null): string {
+  const lead = openerDeal(deals, opener);
+  const ordered = lead ? [lead, ...deals.filter((d) => d !== lead)] : deals;
+  const full = preheaderFor(ordered.slice(0, 2), eventCount);
   // Inboxes show ~100–140 characters; drop the second deal rather than cut mid-word.
-  return full.length <= 140 ? full : preheaderFor(deals.slice(0, 1), eventCount);
+  return full.length <= 140 ? full : preheaderFor(ordered.slice(0, 1), eventCount);
 }
 
 /** "MONDAY | Curry Cure" -> "Curry Cure": the days are shown on their own, so a venue's day label only reads as shouting in an email. */
 export function dealTitle(special: Pick<Special, "title">): string {
   const t = special.title.replace(/^\s*(?:mon|tues|wednes|thurs|fri|satur|sun)day\s*\|\s*/i, "").trim();
-  return plainDealText(t || special.title);
+  return cleanLabel(plainDealText(t || special.title));
 }
 
 const DAY_IN_TITLE = /\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/i;
@@ -196,16 +204,7 @@ function venueLabel(name: string, area: string | null): string {
   return name.replace(/\s*\(([^)]*)\)\s*$/, (m, inner: string) => (area && inner.trim().toLowerCase() === area.trim().toLowerCase() ? "" : m));
 }
 
-/** Shorten to max characters: at the last full sentence if one fits, else at a word, never mid-word. */
-export function clip(text: string, max: number): string {
-  if (text.length <= max) return text;
-  const head = text.slice(0, max);
-  const sentence = head.match(/^[\s\S]*[.!?](?=\s|$)/);
-  if (sentence && sentence[0].length >= max / 2) return sentence[0].trimEnd();
-  const space = text.slice(0, max).lastIndexOf(" ");
-  const cut = (space > max / 2 ? text.slice(0, space) : text.slice(0, max - 1)).replace(/[\s,;:–-]+$/, "");
-  return `${cut}…`;
-}
+export { clip };
 
 /** The "This week's deals" rows for the weekly email. Empty string when none. */
 export function buildDealsBlockHtml(
@@ -224,9 +223,9 @@ export function buildDealsBlockHtml(
       const when = [formatDays(s), emailHours(s.start_time, s.end_time), showPrice ? formatIdr(s.price_idr) : null]
         .filter(Boolean)
         .join(" · ");
-      const blurb = dealBlurb(s);
+      const blurb = clip(dealBlurb(s) ?? "", 160);
       const desc = blurb
-        ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:${CHARCOAL};font-family:Georgia,serif;">${esc(clip(blurb, 160))}</p>`
+        ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:${CHARCOAL};font-family:Georgia,serif;">${esc(blurb)}</p>`
         : "";
       // The title opens the venue's own page (how to claim, the map, its other deals), which is also where views are counted.
       const path = venuePath(s.venue_name);
@@ -302,12 +301,38 @@ function dealStrength(s: Special): number {
   return free + Math.max(percentOff(s), stated > 0 && stated < 100 ? stated : 0);
 }
 
+/** Match whole words, including possessives. Allow "Moksa" for "Moksa Ubud" and "Bam Bam" for a longer name. */
+function openerDeal(deals: Special[], opener?: string | null): Special | null {
+  if (!opener) return null;
+  const words = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const note = ` ${words(opener)} `;
+  let best: Special | null = null;
+  let first = Infinity;
+  let longest = 0;
+  for (const deal of deals) {
+    const name = words(deal.venue_name);
+    const short = name.replace(/(?: (?:ubud|bali|restaurant|cafe|spa))+$/, "").split(" ").slice(0, 2).join(" ");
+    for (const form of [name, short]) {
+      if (!form || /^(the|a|ubud|bali)$/.test(form)) continue;
+      const at = note.indexOf(` ${form} `);
+      if (at < 0 || at > first || (at === first && form.length < longest)) continue;
+      if (best && at === first && form.length === longest && dealStrength(deal) <= dealStrength(best)) continue;
+      best = deal;
+      first = at;
+      longest = form.length;
+    }
+  }
+  return best;
+}
+
 /**
- * The strongest live deal of the issue (a free item, else the highest percentage or stated saving).
+ * Follow the written opener, else the strongest live deal of the issue (a free item, else the highest percentage or stated saving).
  * Deals the venue itself confirmed (source form / admin / whatsapp) come first: only the venue-confirmed
  * ones back "Show this email at ...". Null when none has a headline at all.
  */
-export function pickDealOfTheWeek(deals: Special[]): Special | null {
+export function pickDealOfTheWeek(deals: Special[], opener?: string | null): Special | null {
+  const named = openerDeal(deals, opener);
+  if (named) return named;
   const strongest = (pool: Special[]) => {
     let best: Special | null = null;
     for (const s of pool) {
@@ -341,19 +366,25 @@ export const FALLBACK_SUBJECT_PLAIN = "This week in Ubud";
  * preheader and deal box tell one story; else the count plus the best offers that fit in 50 characters. Only what the deals themselves say; no exclamation marks.
  * The old fixed subject when there are no deals, or none states a clear offer.
  */
-export function buildWeeklySubject(deals: Special[]): string {
+export function buildWeeklySubject(deals: Special[], opener?: string | null): string {
   if (deals.length === 0) return FALLBACK_SUBJECT_PLAIN;
   const count = deals.length === 1 ? "1 Ubud deal" : `${deals.length} Ubud deals`;
   // One lead across subject, preheader and deal box (critic, W49 and W50): the deal of the week first.
-  const lead = pickDealOfTheWeek(deals);
-  const leadOffer = lead ? offerPhrase(lead) : null;
+  const named = openerDeal(deals, opener);
+  const lead = named ?? pickDealOfTheWeek(deals);
+  const leadOffer = lead ? offerPhrase(lead) ?? (named ? dealTitle(named) : null) : null;
   if (lead && leadOffer) {
     const offer = leadOffer.replace(/^./, (c) => c.toUpperCase());
-    const at = `${offer} at ${venueLabel(lead.venue_name, lead.venue_area)}`;
+    const venue = venueLabel(lead.venue_name, lead.venue_area);
+    const at = `${offer} at ${venue}`;
     const more = deals.length - 1;
-    for (const line of [more > 0 ? `${at}, and ${more} more deal${more === 1 ? "" : "s"}` : at, at, `${count}: ${leadOffer}`]) {
+    const lines = [more > 0 ? `${at}, and ${more} more deal${more === 1 ? "" : "s"}` : at, at];
+    if (named) lines.push(`This week at ${venue}`, venue);
+    lines.push(`${count}: ${leadOffer}`);
+    for (const line of lines) {
       if (line.length <= SUBJECT_MAX) return line;
     }
+    if (named) return FALLBACK_SUBJECT_DEALS;
   }
   const offers: string[] = [];
   for (const d of [...deals].sort((a, b) => dealStrength(b) - dealStrength(a))) {
@@ -386,7 +417,7 @@ export function redeemLines(s: Special): string[] {
   const own = redemptionLine(s.description);
   return [
     ...(fromTheVenue(s) ? [`Show this email at ${venueLabel(s.venue_name, s.venue_area)}.`] : []),
-    ...(own ? [plainDealText(own)] : []),
+    ...(own && !/…|\.{3,}/.test(own) ? [plainDealText(own)] : []),
   ];
 }
 

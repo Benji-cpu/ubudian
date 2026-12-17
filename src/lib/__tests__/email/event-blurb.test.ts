@@ -12,8 +12,13 @@ describe("eventBlurb", () => {
       "Weekly breathwork at Moksa."
     );
   });
-  it("clips a long run-on and returns empty when there is nothing", () => {
-    expect(eventBlurb({ title: "Class", short_description: null, description: "x".repeat(300) }).length).toBeLessThanOrEqual(140);
+  it("uses a complete clause or falls back to the longer description", () => {
+    const long = "word ".repeat(40);
+    expect(eventBlurb({ title: "Class", short_description: "Bring water, " + long, description: "" })).toBe("Bring water.");
+    expect(eventBlurb({ title: "Class", short_description: long, description: "Meet on the terrace." })).toBe("Meet on the terrace.");
+  });
+  it("omits a long run-on or empty description", () => {
+    expect(eventBlurb({ title: "Class", short_description: null, description: "x".repeat(300) })).toBe("");
     expect(eventBlurb({ title: "Class", short_description: null, description: "" })).toBe("");
   });
 });

@@ -14,6 +14,7 @@ import { filterEventsInRange } from "@/lib/events/filter-range";
 import { visibleListings } from "@/lib/events/listing-checks";
 import { buildWeeklyDigestEmailHtml } from "@/lib/email/weekly-digest-email";
 import { issueNumberFor, pickWeeklyDeals, buildPreheader } from "@/lib/email/weekly-deals";
+import { readWeeklyOpener } from "@/lib/email/weekly-opener";
 import { spreadAcrossWeek } from "@/lib/email/week-spread";
 import { getLiveSpecials } from "@/lib/specials/queries";
 import { getWeekPicks } from "@/lib/events/picks";
@@ -37,7 +38,8 @@ async function main() {
 
   const weekEvents = filterEventsInRange(visibleListings((data ?? []) as Event[]), dateStr, toStr);
   const issue = issueNumberFor(dateStr);
-  const deals = pickWeeklyDeals(await getLiveSpecials(), day.getDay(), undefined, issue);
+  const opener = readWeeklyOpener(dateStr);
+  const deals = pickWeeklyDeals(await getLiveSpecials(), day.getDay(), undefined, issue, opener);
   const picks = spreadAcrossWeek(weekEvents, 5, dateStr, issue);
 
   const deskPicks = (await getWeekPicks(db, new Date(`${dateStr}T01:00:00Z`))).slice(0, 5).map(({ event, why }) => ({ event, why }));
@@ -49,11 +51,12 @@ async function main() {
     unsubUrl: `${SITE_URL}/api/email/unsubscribe?preview=1`,
     weekLabel: `Week of ${day.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`,
     deals,
+    opener,
     picks: deskPicks,
   });
   writeFileSync(out, html);
   console.log(`${out}: ${deals.length} deals, ${deskPicks.length} desk picks, ${picks.length} events`);
-  console.log(`preheader: ${buildPreheader(deals, picks.length)}`);
+  console.log(`preheader: ${buildPreheader(deals, picks.length, opener)}`);
   for (const s of deals) console.log(`  deal: ${s.venue_name} — ${s.title}`);
   for (const e of picks) console.log(`  event: ${e.start_date} ${e.title}`);
 }
