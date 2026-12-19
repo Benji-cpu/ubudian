@@ -37,6 +37,7 @@ import {
 import type { Event } from "@/types";
 import { EVENT_COLUMNS } from "@/lib/events/columns";
 import { cachedRead, CACHE_TAGS } from "@/lib/cached-read";
+import { WeeklyDeals } from "@/components/specials/weekly-deals";
 
 // Cached for everyone and rebuilt at most every 5 minutes (19 Nov 2026: per-
 // request renders for crawlers got the Vercel team paused). The event data
@@ -396,6 +397,11 @@ export default async function EventPage({ params }: EventPageProps) {
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4 border-t px-4 py-8 sm:px-6">
           <ShareButtons title={e.title} url={eventUrl} />
           <AddToCalendarButton event={e} />
+        </div>
+
+        {/* Deals: this venue's own first, then others (most Google visitors land on an event page) */}
+        <div className="mx-auto max-w-3xl px-4 pb-8 sm:px-6">
+          <WeeklyDeals pageSlug={e.slug} venueNames={e.venue_name ? [e.venue_name] : []} />
         </div>
 
         {/* Sticky mobile ticket CTA */}
