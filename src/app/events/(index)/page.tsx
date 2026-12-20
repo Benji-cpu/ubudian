@@ -17,6 +17,7 @@ import { ArchetypeExplainer } from "@/components/quiz/archetype-explainer";
 import { RefreshOnFocus } from "@/components/events/refresh-on-focus";
 import { CrossSectionRibbon } from "@/components/journeys/cross-section-ribbon";
 import { NewsletterSignup } from "@/components/layout/newsletter-signup";
+import { WeeklyDeals } from "@/components/specials/weekly-deals";
 import { eventIsHappeningNow, nowInBali } from "@/lib/events/bali-time";
 import { filterEventsInRange } from "@/lib/events/filter-range";
 import { splitByTier, pickSpotlight, bannerEyebrow } from "@/lib/events/discovery";
@@ -432,6 +433,13 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
           </div>
         </div>
       </section>
+
+      {/* Deals: the agenda is the most visited page, so the week's deals sit above the list */}
+      {!useOwnViewport && !isMapView && (
+        <section className="mx-auto max-w-7xl px-4 pb-5 sm:px-6 sm:pb-8 lg:px-8 [&>section]:mt-0">
+          <WeeklyDeals pageSlug="events" />
+        </section>
+      )}
 
       {/* Content */}
       <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
