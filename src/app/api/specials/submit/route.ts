@@ -6,12 +6,11 @@ import { nowInBali } from "@/lib/events/bali-time";
 import { addDaysToDateStr, SPECIAL_LIFETIME_DAYS } from "@/lib/specials";
 import { specialSubmissionSchema } from "@/lib/specials/schema";
 
-/**
- * A restaurant adds its own special. It goes live straight away (no review
- * queue — see MEMORY.md) and lapses after SPECIAL_LIFETIME_DAYS unless it is
- * reconfirmed. Free text can't carry links, which is the spam guard; the
- * private contact fields are only for reconfirming.
- */
+// A missing or malformed referral must never block a valid deal.
+const submission = specialSubmissionSchema.extend({
+  from: z.string().max(200).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional().catch(undefined),
+});
+
 /** Link the deal to its venue record, creating one (unowned) if it's new. */
 async function venueIdFor(
   supabase: ReturnType<typeof createAdminClient>,
@@ -43,7 +42,7 @@ export async function POST(request: Request) {
 
   let data;
   try {
-    data = specialSubmissionSchema.parse(await request.json());
+    data = submission.parse(await request.json());
   } catch (err) {
     const message =
       err instanceof z.ZodError ? err.issues[0]?.message ?? "Please check the form." : "Invalid request";
@@ -74,6 +73,8 @@ export async function POST(request: Request) {
     status: "pending",
     venue_id: await venueIdFor(supabase, data),
     source: "form",
+    // Private on form submissions. source_url is public evidence for the deal.
+    research_note: data.from ? `from=${data.from}` : null,
     contact_name: data.contact_name,
     contact_phone: data.contact_phone,
     contact_email: data.contact_email ? data.contact_email.toLowerCase() : null,

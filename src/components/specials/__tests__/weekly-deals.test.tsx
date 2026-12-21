@@ -53,6 +53,7 @@ describe("WeeklyDeals", () => {
 
     expect(screen.getByRole("heading", { name: "Deals in Ubud this week" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See all deals" })).toHaveAttribute("href", "/deals");
+    expect(screen.getByRole("link", { name: "List your deal, free." })).toHaveAttribute("href", "/tonight/add?from=ubud-tonight");
     const cards = within(screen.getByRole("list"));
     expect(cards.getAllByRole("link")).toHaveLength(2);
     expect(cards.getByRole("link", { name: "Café Sari TUESDAY | 2 for 1" })).toHaveAttribute("href", "/deals/cafe-sari");

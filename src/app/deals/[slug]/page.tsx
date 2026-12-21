@@ -14,6 +14,7 @@ import {
 import { NewsletterSignup } from "@/components/layout/newsletter-signup";
 import { SpecialCard } from "@/components/specials/special-card";
 import { DealShare } from "@/components/specials/deal-share";
+import { ListYourDeal } from "@/components/specials/list-your-deal";
 import { DealPageTracker } from "@/components/specials/deal-page-tracker";
 import { nowInBali } from "@/lib/events/bali-time";
 import { dealTitle } from "@/lib/email/weekly-deals";
@@ -226,6 +227,7 @@ export default async function DealPage({ params }: DealPageProps) {
           <p className="mb-3 text-sm font-medium text-foreground">Know someone who&apos;d like this?</p>
           <DealShare url={url} text={shareText} />
         </div>
+        <ListYourDeal pageSlug={slug} />
       </section>
 
       {/* Literal hex: the brand tokens invert in dark mode, which would turn this band light sage. */}

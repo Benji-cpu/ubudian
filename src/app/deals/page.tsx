@@ -146,7 +146,7 @@ export default async function DealsPage() {
             Your deal shows here on the days it runs. Once a month we ask you if it is still running. We don&apos;t list drink deals.
           </p>
           <Button asChild size="lg" className="mt-6">
-            <Link href="/tonight/add">Add your deal</Link>
+            <Link href="/tonight/add?from=deals">Add your deal</Link>
           </Button>
           <p className="mt-4 text-sm">
             <Link href="/for-venues" className="font-medium text-brand-deep-green underline underline-offset-4">

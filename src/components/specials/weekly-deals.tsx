@@ -1,3 +1,4 @@
+import { ListYourDeal } from "@/components/specials/list-your-deal";
 import { leadDeal, moreDeals, venueSlug } from "@/lib/specials/deal-page";
 import { getLiveSpecials } from "@/lib/specials/queries";
 import type { Special } from "@/types";
@@ -49,6 +50,7 @@ export async function WeeklyDeals({ pageSlug, venueNames = [], liveDeals }: Week
           </li>
         ))}
       </ul>
+      <ListYourDeal pageSlug={pageSlug} />
     </section>
   );
 }

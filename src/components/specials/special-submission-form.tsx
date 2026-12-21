@@ -71,7 +71,12 @@ export function SpecialSubmissionForm() {
       const res = await fetch("/api/specials/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...rest, price_idr: digits ? Number(digits) : null, normal_price_idr: normalDigits ? Number(normalDigits) : null }),
+        body: JSON.stringify({
+          ...rest,
+          price_idr: digits ? Number(digits) : null,
+          normal_price_idr: normalDigits ? Number(normalDigits) : null,
+          from: new URLSearchParams(window.location.search).get("from") ?? undefined,
+        }),
       });
       const json = await res.json();
       if (!res.ok || json.error) throw new Error(json.error || "Something went wrong.");

@@ -70,6 +70,14 @@ describe("weekly email layout", () => {
     expect([...at].sort((x, y) => x - y)).toEqual(at);
     expect(html).not.toContain("Ben");
   });
+  it("links to the deal form once in the footer, even in events-only issues", () => {
+    for (const issue of [html, buildWeeklyDigestEmailHtml({ ...base, events: [ev("a")] })]) {
+      expect(issue.match(/List your deal, free\./g)).toHaveLength(1);
+      expect(issue).toContain('Run a venue in Ubud? <a href="https://theubudian.life/tonight/add?from=weekly-email"');
+      expect(issue.indexOf("Run a venue")).toBeGreaterThan(issue.indexOf("Komang, The Ubudian"));
+      expect(issue.indexOf("Run a venue")).toBeLessThan(issue.indexOf("Unsubscribe"));
+    }
+  });
   it("keeps punctuation inside each link and shares the featured deal", () => {
     expect(html).toMatch(/Going together\? Send this deal on <a [^>]+>WhatsApp\.<\/a>\s*<\/p>/);
     expect(html).toMatch(/A friend can <a [^>]+\/newsletter"[^>]*>sign up here\.<\/a>\s*<\/p>/);

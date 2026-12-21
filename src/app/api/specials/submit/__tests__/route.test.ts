@@ -40,17 +40,34 @@ describe("POST /api/specials/submit", () => {
     mockInsert.mockResolvedValue({ error: null });
   });
 
-  it("publishes a valid special live with a 30-day expiry", async () => {
+  it("queues a valid special for review with an expiry", async () => {
     const res = await POST(req(valid));
     expect(res.status).toBe(200);
     const row = mockInsert.mock.calls[0][0];
     expect(row.status).toBe("pending");
     expect(row.venue_id).toBe("venue-1");
     expect(row.source).toBe("form");
+    expect(row.research_note).toBeNull();
     expect(row.weekdays).toEqual([2]);
     expect(row.instagram_handle).toBe("warungtest");
     expect(row.expires_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
+
+  it("stores the referring slug privately without changing the source or review status", async () => {
+    await POST(req({ ...valid, from: "ubud-tonight" }));
+    const row = mockInsert.mock.calls[0][0];
+    expect(row).toMatchObject({ source: "form", status: "pending", research_note: "from=ubud-tonight" });
+    expect(row.source_url).toBeUndefined();
+  });
+
+  it.each(["https://example.org", "a".repeat(201), "venue?claim=example", 123])(
+    "ignores invalid attribution (%s) without rejecting the deal",
+    async (from) => {
+      const res = await POST(req({ ...valid, from }));
+      expect(res.status).toBe(200);
+      expect(mockInsert.mock.calls[0][0].research_note).toBeNull();
+    },
+  );
 
   it("rejects links in the free text", async () => {
     const res = await POST(req({ ...valid, description: "cheap pills at www.spam.ru" }));
