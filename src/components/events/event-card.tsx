@@ -117,7 +117,7 @@ export function EventCard({ event, saveButton, hideDate }: EventCardProps) {
             </p>
           )}
 
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* Free shows as the badge on the image. With no usable price the slot says so,
                 so the organiser's name beside it is never read as the price. */}
             {!isFree && <PriceTag price={price} />}

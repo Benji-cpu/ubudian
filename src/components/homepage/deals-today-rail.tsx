@@ -16,7 +16,7 @@ export function DealsTodayRail({ deals }: { deals: Special[] }) {
     );
   }
   return (
-    <div className="-mx-4 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 [&::-webkit-scrollbar]:hidden">
+    <div className="relative -mx-4 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 [&::-webkit-scrollbar]:hidden">
       {deals.slice(0, 6).map((d) => (
         <div key={d.id} className="w-[82%] shrink-0 snap-start sm:w-auto">
           <SpecialCard special={d} showDays={false} />

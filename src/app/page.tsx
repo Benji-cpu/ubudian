@@ -83,7 +83,7 @@ export default async function HomePage() {
       {/* Hero */}
       {/* No photo: the AI dinner image read as a tourist party (image audit, 6 Oct). A real, consented photo can go back here. */}
       <section className="relative isolate overflow-hidden bg-brand-deep-green">
-        <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-24">
+        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-20">
           <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-white/85 backdrop-blur">
             <Sparkles className="h-3.5 w-3.5" aria-hidden />
             {formatToday(now.dateStr)} · checked daily
@@ -94,17 +94,18 @@ export default async function HomePage() {
           <p className="mt-4 max-w-xl text-lg text-white/80">
             The gatherings worth going to, and good food for less. Free.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Button asChild size="lg" className="bg-white text-brand-charcoal hover:bg-white/90">
-              <Link href="/events">
-                What&apos;s on today <ArrowRight className="h-4 w-4" />
-              </Link>
+          <div className="mt-6 flex flex-wrap gap-2 sm:gap-3">
+            <Button asChild size="lg" className="bg-white px-4 text-brand-charcoal hover:bg-white/90 sm:px-6">
+              <Link href="/events">Today</Link>
+            </Button>
+            <Button asChild size="lg" className="bg-white px-4 text-brand-charcoal hover:bg-white/90 sm:px-6">
+              <Link href="/ubud-this-weekend">This weekend</Link>
             </Button>
             <Button
               asChild
               size="lg"
               variant="outline"
-              className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              className="border-white/40 bg-transparent px-4 text-white hover:bg-white/10 hover:text-white sm:px-6"
             >
               <Link href="/deals">Food deals</Link>
             </Button>
@@ -121,6 +122,9 @@ export default async function HomePage() {
               </Link>
             </Button>
           </div>
+          {/* The Instagram bio points here, so the sign-up has to be on the first phone screen. */}
+          <p className="mt-6 text-sm text-white/80">Or get the week&apos;s events and deals by email, every Wednesday. Free.</p>
+          <NewsletterSignup variant="dark" source="home_top" className="mt-2 max-w-md" />
         </div>
       </section>
 
