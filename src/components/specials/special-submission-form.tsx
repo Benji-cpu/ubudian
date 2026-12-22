@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, CheckCircle2 } from "lucide-react";
@@ -32,12 +32,24 @@ const formSchema = specialSubmissionSchema
 
 type FormValues = z.infer<typeof formSchema>;
 
+/** Folded under "Add hours, address or Instagram". */
+const OPTIONAL_FIELDS = [
+  "start_time",
+  "end_time",
+  "description",
+  "venue_area",
+  "venue_address",
+  "instagram_handle",
+  "contact_email",
+] as const satisfies readonly (keyof FormValues)[];
+
 // Monday first, the way a restaurant reads its week.
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 export function SpecialSubmissionForm() {
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -60,6 +72,11 @@ export function SpecialSubmissionForm() {
       website: "",
     },
   });
+
+  // A mistake in a folded field must be seen, or the button looks broken.
+  function onInvalid(errors: FieldErrors<FormValues>) {
+    if (OPTIONAL_FIELDS.some((name) => errors[name])) setMoreOpen(true);
+  }
 
   async function onSubmit(values: FormValues) {
     setStatus("loading");
@@ -111,7 +128,7 @@ export function SpecialSubmissionForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 [&_input::placeholder]:text-muted-foreground/45 [&_textarea::placeholder]:text-muted-foreground/45" noValidate>
+      <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-8 [&_input::placeholder]:text-muted-foreground/45 [&_textarea::placeholder]:text-muted-foreground/45" noValidate>
         <fieldset className="space-y-5">
           <legend className="font-serif text-xl text-brand-deep-green dark:text-brand-gold">The deal</legend>
           <FormField
@@ -188,6 +205,69 @@ export function SpecialSubmissionForm() {
               </FormItem>
             )}
           />
+        </fieldset>
+
+        <fieldset className="space-y-5">
+          <legend className="font-serif text-xl text-brand-deep-green dark:text-brand-gold">Your business</legend>
+          <FormField
+            control={form.control}
+            name="venue_name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Business name</FormLabel>
+                <FormControl>
+                  <Input placeholder="Warung Example" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </fieldset>
+
+        <fieldset className="space-y-5">
+          <legend className="font-serif text-xl text-brand-deep-green dark:text-brand-gold">How we reach you</legend>
+          <p className="text-sm text-muted-foreground">
+            Never shown on the site. We only use it to check once a month that the deal is still running.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="contact_name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Your name</FormLabel>
+                  <FormControl>
+                    <Input autoComplete="name" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="contact_phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>WhatsApp number</FormLabel>
+                  <FormControl>
+                    <Input type="tel" autoComplete="tel" placeholder="+62 812 …" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </fieldset>
+
+        <details
+          open={moreOpen}
+          onToggle={(e) => setMoreOpen(e.currentTarget.open)}
+          className="rounded-lg border px-4"
+        >
+          <summary className="flex min-h-12 cursor-pointer items-center font-medium text-brand-deep-green dark:text-brand-gold">
+            Add hours, address or Instagram (optional)
+          </summary>
+          <div className="space-y-5 pb-5 pt-2">
           <div className="grid grid-cols-2 gap-4">
             <FormField
               control={form.control}
@@ -224,23 +304,6 @@ export function SpecialSubmissionForm() {
                 <FormLabel>Details (optional)</FormLabel>
                 <FormControl>
                   <Textarea rows={3} placeholder="Any pasta from the menu with a house red or white. Dine-in only." {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </fieldset>
-
-        <fieldset className="space-y-5">
-          <legend className="font-serif text-xl text-brand-deep-green dark:text-brand-gold">Your business</legend>
-          <FormField
-            control={form.control}
-            name="venue_name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Business name</FormLabel>
-                <FormControl>
-                  <Input placeholder="Warung Example" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -288,41 +351,6 @@ export function SpecialSubmissionForm() {
               </FormItem>
             )}
           />
-        </fieldset>
-
-        <fieldset className="space-y-5">
-          <legend className="font-serif text-xl text-brand-deep-green dark:text-brand-gold">How we reach you</legend>
-          <p className="text-sm text-muted-foreground">
-            Never shown on the site. We only use it to check once a month that the deal is still running.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              control={form.control}
-              name="contact_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Your name</FormLabel>
-                  <FormControl>
-                    <Input autoComplete="name" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="contact_phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>WhatsApp number</FormLabel>
-                  <FormControl>
-                    <Input type="tel" autoComplete="tel" placeholder="+62 812 …" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
           <FormField
             control={form.control}
             name="contact_email"
@@ -336,7 +364,8 @@ export function SpecialSubmissionForm() {
               </FormItem>
             )}
           />
-        </fieldset>
+          </div>
+        </details>
 
         {/* Honeypot — hidden from people, filled by bots */}
         <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">

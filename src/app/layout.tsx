@@ -10,6 +10,7 @@ import { FeedbackFab } from "@/components/feedback/feedback-fab";
 import { ActivityTrailInstaller } from "@/components/feedback/activity-trail-installer";
 import { AuthSync } from "@/components/auth/auth-sync";
 import { NoCountFlag } from "@/components/layout/no-count-flag";
+import { SourceMemory } from "@/components/layout/source-memory";
 import { GoogleAnalytics } from "@/components/layout/google-analytics";
 import { WelcomeFirstLoginModal } from "@/components/onboarding/welcome-first-login-modal";
 import { FeedbackNudge } from "@/components/onboarding/feedback-nudge";
@@ -67,6 +68,7 @@ export default function RootLayout({
           <ActivityTrailInstaller />
           <AuthSync />
           <NoCountFlag />
+          <SourceMemory />
         </ThemeProvider>
         <Analytics />
         <SpeedInsights />

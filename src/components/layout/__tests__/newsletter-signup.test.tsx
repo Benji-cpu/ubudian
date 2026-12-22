@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { rememberSource } from "@/lib/newsletter-source";
 import { NewsletterSignup } from "../newsletter-signup";
 
 afterEach(() => {
@@ -7,6 +8,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
   window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 
 it.each([
@@ -38,4 +40,17 @@ it.each([
   expect(endpoint).toBe("/api/newsletter/subscribe");
   expect(request.method).toBe("POST");
   expect(JSON.parse(request.body).source).toBe(expected);
+});
+
+it("still counts the link that brought the visit after the reader moves to another page", async () => {
+  const submit = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) });
+  vi.stubGlobal("fetch", submit);
+  window.history.replaceState(null, "", "/newsletter?src=reel");
+  rememberSource();
+  window.history.replaceState(null, "", "/events");
+  render(<NewsletterSignup source="footer" />);
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "test@example.com" } });
+  fireEvent.click(screen.getByRole("button", { name: "Subscribe to newsletter" }));
+  await screen.findByText(/You're in/);
+  expect(JSON.parse(submit.mock.calls[0][1].body).source).toBe("reel");
 });

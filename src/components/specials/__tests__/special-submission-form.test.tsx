@@ -29,3 +29,24 @@ it("submits only the referring slug from the form URL", async () => {
   expect(JSON.parse(request.body).from).toBe("weekly-email");
   expect(request.body).not.toContain("ignored");
 });
+
+it("opens the folded fields when one of them has a mistake", async () => {
+  const submit = vi.fn();
+  vi.stubGlobal("fetch", submit);
+  render(<SpecialSubmissionForm />);
+  const folded = screen.getByLabelText("Email (optional)").closest("details")!;
+  expect(folded.open).toBe(false);
+  for (const [label, value] of [
+    ["What is it?", "Half-price lunch"],
+    ["Business name", "Example Cafe"],
+    ["Your name", "Test"],
+    ["WhatsApp number", "00000000"],
+    ["Email (optional)", "not-an-email"],
+  ]) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Publish my deal" }));
+  await screen.findByText("Valid email, or leave it empty");
+  expect(folded.open).toBe(true);
+  expect(submit).not.toHaveBeenCalled();
+});

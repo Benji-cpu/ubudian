@@ -7,7 +7,7 @@ const NO_LINKS = (v: string | undefined) => !v || !/(https?:\/\/|www\.|\.(com|ne
 
 /** Shared by the intake form (client) and `/api/specials/submit` (server). */
 export const specialSubmissionSchema = z.object({
-  venue_name: z.string().trim().min(2, "Restaurant name is required").max(80),
+  venue_name: z.string().trim().min(2, "Business name is required").max(80),
   venue_area: z.string().trim().max(60).optional().or(z.literal("")),
   venue_address: z.string().trim().max(160).optional().or(z.literal("")),
   instagram_handle: z

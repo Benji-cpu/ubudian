@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, CheckCircle2, Share2 } from "lucide-react";
 import { SITE_URL } from "@/lib/constants";
-import { isNewsletterSource } from "@/lib/newsletter-source";
+import { isNewsletterSource, rememberedSource } from "@/lib/newsletter-source";
 
 const SHARE_TEXT = `A free weekly email with Ubud's best deals and what's on: ${SITE_URL}/newsletter`;
 
@@ -29,7 +29,7 @@ function getSignupSource(fallback?: string) {
   if (fallback === "newsletter_page" && from.length === 1 && FROM_SOURCES.has(from[0])) {
     return from[0];
   }
-  return fallback;
+  return rememberedSource() ?? fallback;
 }
 
 function getStoredArchetype(): string | null {
@@ -137,8 +137,8 @@ export function NewsletterSignup({ className, variant = "light", source: fallbac
           aria-label="Subscribe to newsletter"
           className={
             isDark
-              ? "bg-brand-gold text-[#1A2A22] hover:bg-brand-gold/90"
-              : undefined
+              ? "h-11 bg-brand-gold text-[#1A2A22] hover:bg-brand-gold/90"
+              : "h-11"
           }
         >
           {status === "loading" ? (

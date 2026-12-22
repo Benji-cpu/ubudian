@@ -4,6 +4,9 @@ import { NewsletterSignup } from "@/components/layout/newsletter-signup";
 import { nowInBali } from "@/lib/events/bali-time";
 import { formatHours, formatWeekdays } from "@/lib/specials";
 import { getLiveSpecials } from "@/lib/specials/queries";
+import { shortDate, thisWeekendByDay } from "@/lib/events/timetable";
+import { getPublicListings } from "@/lib/events/timetable-queries";
+import { formatEventTime } from "@/lib/utils";
 import { DEALS_PATH, pickWeeklyDeals } from "@/lib/email/weekly-deals";
 import { SITE_URL } from "@/lib/constants";
 
@@ -22,7 +25,13 @@ export const metadata: Metadata = {
  * concrete, and tags sign-ups `newsletter_page`.
  */
 export default async function NewsletterPage() {
-  const preview = pickWeeklyDeals(await getLiveSpecials(), nowInBali().dayOfWeek, 3);
+  const [specials, listings] = await Promise.all([getLiveSpecials(), getPublicListings()]);
+  const preview = pickWeeklyDeals(specials, nowInBali().dayOfWeek, 3);
+  // The Reel sends people here for the weekend, so show it: the one-offs, or one event a day if there are few.
+  const days = thisWeekendByDay(listings);
+  const oneOffs = days.flatMap(({ events }) => events.filter((e) => !e.is_recurring && e.start_time)).slice(0, 6);
+  const weekend =
+    oneOffs.length >= 3 ? oneOffs : days.flatMap(({ events }) => events.filter((e) => e.start_time).slice(0, 1));
 
   return (
     <div>
@@ -46,6 +55,30 @@ export default async function NewsletterPage() {
           <p className="mt-3 text-sm text-brand-off-white/60">One email a week. Unsubscribe in one tap.</p>
         </div>
       </section>
+
+      {weekend.length > 0 && (
+        <section className="mx-auto max-w-2xl px-4 pt-10 sm:px-6">
+          <h2 className="font-serif text-2xl text-brand-deep-green dark:text-brand-gold">On this weekend</h2>
+          <ul className="mt-4 divide-y divide-border">
+            {weekend.map((event) => (
+              <li key={`${event.id}-${event.start_date}`}>
+                <Link href={`/events/${event.slug}`} className="block py-3">
+                  <p className="font-medium text-brand-deep-green dark:text-brand-gold">{event.title}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {[shortDate(event.start_date), formatEventTime(event.start_time), event.venue_name].filter(Boolean).join(" · ")}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link
+            href="/ubud-this-weekend"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-brand-deep-green underline underline-offset-4 dark:text-brand-gold"
+          >
+            Everything on this weekend
+          </Link>
+        </section>
+      )}
 
       {preview.length > 0 && (
         <section className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
