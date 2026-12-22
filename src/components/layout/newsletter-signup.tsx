@@ -6,14 +6,30 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, CheckCircle2, Share2 } from "lucide-react";
 import { SITE_URL } from "@/lib/constants";
+import { isNewsletterSource } from "@/lib/newsletter-source";
 
 const SHARE_TEXT = `A free weekly email with Ubud's best deals and what's on: ${SITE_URL}/newsletter`;
 
 interface NewsletterSignupProps {
   className?: string;
   variant?: "light" | "dark";
-  /** Where the sign-up happened (`newsletter_page`, `deals`, …), stored on the subscriber. */
+  /** Where the sign-up happened when the link has no valid source. */
   source?: string;
+}
+
+const FROM_SOURCES = new Set(["poster", "partner", "venue_share", "facebook", "reddit"]);
+
+function getSignupSource(fallback?: string) {
+  const params = new URLSearchParams(window.location.search);
+  const src = params.get("src");
+  if (isNewsletterSource(src)) return src;
+
+  // Older ?from= links only attributed the newsletter page's main form.
+  const from = params.getAll("from");
+  if (fallback === "newsletter_page" && from.length === 1 && FROM_SOURCES.has(from[0])) {
+    return from[0];
+  }
+  return fallback;
 }
 
 function getStoredArchetype(): string | null {
@@ -27,7 +43,7 @@ function getStoredArchetype(): string | null {
   }
 }
 
-export function NewsletterSignup({ className, variant = "light", source }: NewsletterSignupProps) {
+export function NewsletterSignup({ className, variant = "light", source: fallback }: NewsletterSignupProps) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -39,6 +55,7 @@ export function NewsletterSignup({ className, variant = "light", source }: Newsl
     setStatus("loading");
     try {
       const archetype = getStoredArchetype();
+      const source = getSignupSource(fallback);
       const res = await fetch("/api/newsletter/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

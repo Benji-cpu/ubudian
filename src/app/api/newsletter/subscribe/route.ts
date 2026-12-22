@@ -5,6 +5,7 @@ import { NEWSLETTER_FROM, sendTransactionalEmail } from "@/lib/email";
 import { newsletterWelcome } from "@/lib/email-templates";
 import { unsubscribeUrl } from "@/lib/email/unsubscribe";
 import { SITE_URL } from "@/lib/constants";
+import { isNewsletterSource } from "@/lib/newsletter-source";
 import { NextResponse } from "next/server";
 import type { ArchetypeId } from "@/types";
 
@@ -42,8 +43,7 @@ export async function POST(request: Request) {
       : null;
 
     // Where they signed up, for counting what works; anything odd is just "website".
-    const validSource =
-      typeof source === "string" && /^[a-z_]{2,30}$/.test(source) ? source : "website";
+    const validSource = isNewsletterSource(source) ? source : "website";
 
     const normalizedEmail = email.toLowerCase().trim();
     const supabase = createAdminClient();

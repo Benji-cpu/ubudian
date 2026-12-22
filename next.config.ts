@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/api/cron/weekly-digest": ["./digests/opener-*.txt"] },
   async redirects() {
     return [
+      { source: "/reel", destination: "/newsletter?src=reel", permanent: false },
       // 2026-09-15: one name for the retreat product. The URL said
       // "experiences", the nav said "Ubud Retreats", the homepage said
       // "Journeys", the table is `journeys`. It is /retreats now; the old

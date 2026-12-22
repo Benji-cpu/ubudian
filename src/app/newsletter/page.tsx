@@ -21,11 +21,7 @@ export const metadata: Metadata = {
  * chats. It previews real deals from this week's issue so the promise is
  * concrete, and tags sign-ups `newsletter_page`.
  */
-const FROM_SOURCES = new Set(["poster", "partner", "venue_share", "facebook", "reddit"]);
-
-export default async function NewsletterPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
-  const { from } = await searchParams;
-  const source = from && FROM_SOURCES.has(from) ? from : "newsletter_page";
+export default async function NewsletterPage() {
   const preview = pickWeeklyDeals(await getLiveSpecials(), nowInBali().dayOfWeek, 3);
 
   return (
@@ -44,7 +40,7 @@ export default async function NewsletterPage({ searchParams }: { searchParams: P
           </p>
           <NewsletterSignup
             variant="dark"
-            source={source}
+            source="newsletter_page"
             className="mx-auto mt-8 max-w-md text-left"
           />
           <p className="mt-3 text-sm text-brand-off-white/60">One email a week. Unsubscribe in one tap.</p>
