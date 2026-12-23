@@ -89,7 +89,7 @@ export function TimetableJsonLd({ events }: { events: Event[] }) {
 export function TimetableSubscribe({ source }: { source: string }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-brand-gold/20 bg-brand-gold/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm text-foreground">Get this week&apos;s picks and new deals every Wednesday. Free.</p>
+      <p className="text-sm text-foreground">Get our pick of the week&apos;s events by email, every Wednesday. Free.</p>
       <div className="w-full sm:max-w-sm">
         <NewsletterSignup source={source} />
       </div>

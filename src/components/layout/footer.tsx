@@ -54,7 +54,7 @@ export async function Footer() {
         {/* Newsletter */}
         <div className="mx-auto mt-10 max-w-md text-center">
           <p className="text-sm text-brand-off-white/80">
-            One email a week: the best deals and what&apos;s on.
+            One email a week: what&apos;s on in Ubud, and the best deals.
           </p>
           <NewsletterSignup variant="dark" source="footer" className="mt-4" />
         </div>

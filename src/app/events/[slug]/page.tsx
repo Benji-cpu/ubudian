@@ -317,7 +317,7 @@ export default async function EventPage({ params }: EventPageProps) {
         <div className="mx-auto mb-10 mt-8 max-w-3xl px-4 sm:px-6">
           <div className="flex flex-col gap-3 rounded-lg border border-brand-gold/20 bg-brand-gold/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-foreground">
-              Get this week&apos;s picks and new deals every Wednesday. Free.
+              See what else is on in Ubud: our pick of the week&apos;s events, by email every Wednesday. Free.
             </p>
             <div className="w-full sm:max-w-sm">
               <NewsletterSignup source="event" />
