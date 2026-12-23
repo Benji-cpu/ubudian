@@ -80,7 +80,7 @@ describe("weekly email layout", () => {
   });
   it("keeps punctuation inside each link and shares the featured deal", () => {
     expect(html).toMatch(/Going together\? Send this deal on <a [^>]+>WhatsApp\.<\/a>\s*<\/p>/);
-    expect(html).toMatch(/A friend can <a [^>]+\/newsletter"[^>]*>sign up here\.<\/a>\s*<\/p>/);
+    expect(html).toMatch(/A friend can <a [^>]+\/newsletter\?src=email"[^>]*>sign up here\.<\/a>\s*<\/p>/);
     const share = html.match(/https:\/\/wa\.me\/\?text=([^"]+)/);
     expect(decodeURIComponent(share![1])).toBe("Free dessert with every main at Moksa https://theubudian.life/deals/moksa");
   });

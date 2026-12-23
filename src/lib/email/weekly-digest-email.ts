@@ -167,7 +167,7 @@ ${preheaderHtml}
     </p>
     <p style="margin:12px 0 0;font-size:14px;line-height:1.6;color:${CHARCOAL};font-family:Georgia,serif;">Komang, The Ubudian</p>
     <p style="margin:12px 0 0;font-size:12px;line-height:1.6;color:${CHARCOAL}99;font-family:Georgia,serif;">
-      A friend can <a href="${siteUrl}/newsletter" style="color:${GREEN};">sign up here.</a>
+      A friend can <a href="${siteUrl}/newsletter?src=email" style="color:${GREEN};">sign up here.</a>
     </p>
     <p style="margin:12px 0 0;font-size:13px;line-height:1.6;color:${CHARCOAL};font-family:Georgia,serif;">
       Run a venue in Ubud? <a href="https://theubudian.life/tonight/add?from=weekly-email" style="color:${GREEN};">List your deal, free.</a>
