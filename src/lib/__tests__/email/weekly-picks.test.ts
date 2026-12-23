@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickLineWithoutTimes, buildWeeklyDigestEmailHtml } from "@/lib/email/weekly-digest-email";
+import { pickLineWithoutTimes, buildWeeklyDigestEmailHtml, buildWeeklyEventsSubject, eventsNamedIn, shortEventTitle } from "@/lib/email/weekly-digest-email";
 import type { Event } from "@/types";
 
 const ev = (id: string, extra: Partial<Event> = {}) =>
@@ -56,6 +56,51 @@ describe("pickLineWithoutTimes", () => {
   });
 });
 
+describe("events lead the issue", () => {
+  const picks = [
+    { event: ev("moon", { title: "ABUELA LUNA - Full Moon Ecstatic Cacao Ceremony", start_date: "2026-12-26" }), why: "Dance." },
+    { event: ev("fest", { title: "Community Christmas Fest in Ubud | Ecstatic Dance, Fire Ceremony & Vegan Feast", start_date: "2026-12-25" }), why: "Feast." },
+    { event: ev("kirtan", { title: "Christmas Kirtan Celebration", start_date: "2026-12-24" }), why: "Singing." },
+  ];
+  it("names the desk's first pick in the subject, or the one the opener names", () => {
+    expect(buildWeeklyEventsSubject(picks)).toBe("Full Moon Ecstatic Cacao Ceremony, and 2 more picks");
+    expect(buildWeeklyEventsSubject(picks, eventsNamedIn("I'd go to the Christmas Kirtan Celebration.", picks.map((p) => p.event)))).toBe("Christmas Kirtan Celebration, and 2 more picks");
+    expect(buildWeeklyEventsSubject(picks.slice(2))).toBe("Christmas Kirtan Celebration in Ubud this week");
+    expect(buildWeeklyEventsSubject([])).toBe("What's on in Ubud this week");
+    const long = [{ event: ev("x", { title: "A".repeat(80) }), why: "" }];
+    expect(buildWeeklyEventsSubject(long)).toBe("What's on in Ubud this week");
+  });
+  it("orders one day's events by start time", () => {
+    const html = buildWeeklyDigestEmailHtml({ ...base, events: [ev("late", { start_time: "19:30" }), ev("early", { start_time: "16:00" })] });
+    expect(html.indexOf("/events/early")).toBeLessThan(html.indexOf("/events/late"));
+  });
+  it("links and lists the events the note names, even when the desk didn't pick them", () => {
+    const kirtan = ev("maha", { title: "New Year Maha Kirtan: A Night of Devotional Ecstasy", start_date: "2027-01-01" });
+    const dance = ev("cosmo", { title: "The First Dance of the Year with Cosmo", start_date: "2027-01-02" });
+    const opener = "On Friday, the New Year Maha Kirtan has a fire. Or The First Dance of the Year with Cosmo <3.";
+    const named = eventsNamedIn(opener, [dance, ev("other"), kirtan]);
+    expect(named.map((e) => e.id)).toEqual(["maha", "cosmo"]);
+    expect(buildWeeklyEventsSubject(picks, named)).toBe("New Year Maha Kirtan, and 3 more picks");
+    expect(buildWeeklyEventsSubject(picks, [dance])).toBe("The First Dance of the Year with Cosmo, and 3 more");
+    const html = buildWeeklyDigestEmailHtml({ ...base, events: [ev("a"), ev("b"), ev("c")], picks, opener, named });
+    expect(html).toMatch(/On Friday, the <a href="[^"]+\/events\/maha"[^>]*>New Year Maha Kirtan<\/a> has a fire/);
+    expect(html).toContain("Cosmo</a> &lt;3.");
+    expect(html.match(/\/events\/maha"/g)).toHaveLength(2);
+    expect(html.match(/\/events\/cosmo"/g)).toHaveLength(2);
+  });
+  it("shortens titles to their most telling part and calms capitals", () => {
+    expect(shortEventTitle("I Baluan: A Shadow Puppet Performance by Gerhana", 40)).toBe("A Shadow Puppet Performance by Gerhana");
+    expect(shortEventTitle("CREMOSO NIGHT", 40)).toBe("Cremoso Night");
+  });
+  it("lists picks by date and previews two the subject doesn't name", () => {
+    const html = buildWeeklyDigestEmailHtml({ ...base, events: [], picks });
+    const at = ["/events/kirtan", "/events/fest", "/events/moon"].map((t) => html.indexOf(t));
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
+    expect(html).toContain("Also on: Christmas Kirtan Celebration; Ecstatic Dance, Fire Ceremony &amp; Vegan Feast.");
+    expect(html).toContain("Here are 3 things on in Ubud this week, listed by day.");
+  });
+});
+
 describe("weekly email layout", () => {
   const moksa = {
     id: "m", venue_name: "Moksa", venue_area: "Sayan", venue_address: null, google_maps_url: null, instagram_handle: null,
@@ -63,8 +108,8 @@ describe("weekly email layout", () => {
     weekdays: [], start_time: null, end_time: null, expires_on: "2026-12-30", confirmed_at: "2026-11-20T02:00:00Z", source: "form",
   } as Parameters<typeof buildWeeklyDigestEmailHtml>[0]["deals"] extends (infer T)[] | undefined ? T : never;
   const html = buildWeeklyDigestEmailHtml({ ...base, events: [ev("a")], deals: [moksa, { ...moksa, id: "2", venue_name: "Other", title: "20% off massage" }], opener: "Moksa has a new dessert.\n\nTry it." });
-  it("puts the deal of the week first, then the forward ask, buttons and reply line", () => {
-    const order = ["Moksa has a new dessert.", "Deal of the week", "Show this email at Moksa.", "Going together? Send this deal on", "More deals this week", "See all deals", "See all events", "Reply and tell me which deal you used", "Komang, The Ubudian"];
+  it("puts the events first, then the forward ask, the deals, buttons and reply line", () => {
+    const order = ["Moksa has a new dessert.", "What's on", "Event a<", "Know someone in Ubud this week?", "Deal of the week", "Show this email at Moksa.", "More deals this week", "See all events", "See all deals", "Reply and tell me what you went to", "Komang, The Ubudian"];
     const at = order.map((t) => html.indexOf(t));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((x, y) => x - y)).toEqual(at);
@@ -79,10 +124,13 @@ describe("weekly email layout", () => {
     }
   });
   it("keeps punctuation inside each link and shares the featured deal", () => {
-    expect(html).toMatch(/Going together\? Send this deal on <a [^>]+>WhatsApp\.<\/a>\s*<\/p>/);
+    const dealsOnly = buildWeeklyDigestEmailHtml({ ...base, events: [], deals: [moksa], opener: "Moksa has a new dessert." });
+    expect(dealsOnly).toMatch(/Going together\? Send this deal on <a [^>]+>WhatsApp\.<\/a>\s*<\/p>/);
     expect(html).toMatch(/A friend can <a [^>]+\/newsletter\?src=email"[^>]*>sign up here\.<\/a>\s*<\/p>/);
-    const share = html.match(/https:\/\/wa\.me\/\?text=([^"]+)/);
+    const share = dealsOnly.match(/https:\/\/wa\.me\/\?text=([^"]+)/);
     expect(decodeURIComponent(share![1])).toBe("Free dessert with every main at Moksa https://theubudian.life/deals/moksa");
+    const week = html.match(/https:\/\/wa\.me\/\?text=([^"]+)/);
+    expect(decodeURIComponent(week![1])).toBe("What's on in Ubud this week: https://theubudian.life/ubud-events-this-week?src=email");
   });
   it("follows the opener even with another venue first and clips both deal blurbs cleanly", () => {
     const tail = "another word ".repeat(20);

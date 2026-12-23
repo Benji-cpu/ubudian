@@ -7,6 +7,10 @@ describe("eventBlurb", () => {
       "A technical contact improvisation class."
     );
   });
+  it("skips a pasted date-and-time form", () => {
+    const form = "Date : Saturday, December 26th\n\nTime : 14:00pm - 16:30pm\n\nCost : 280K";
+    expect(eventBlurb({ title: "Circle", short_description: null, description: form })).toBe("");
+  });
   it("falls back to the first sentence of the description", () => {
     expect(eventBlurb({ title: "Class", short_description: null, description: "Weekly breathwork at Moksa. Bring water." })).toBe(
       "Weekly breathwork at Moksa."

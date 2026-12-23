@@ -20,7 +20,7 @@ function hostKey(e: Event): string {
  * Up to `limit` events spread across the week rather than the first N by date
  * (which, for a reader with no quiz archetype, was five things on Wednesday).
  * One event per day in date order, round after round; within a day, timed
- * events before untimed; never the same event, organiser or venue twice.
+ * one-offs before weekly classes, then timed events before untimed; never the same event, organiser or venue twice.
  * Day-long courses and trainings are only used if the week is too thin
  * without them, and nothing that started before the window's first day.
  * `issueNumber` rotates each day's list so consecutive issues differ.
@@ -59,6 +59,8 @@ function roundRobin(
       const k = issueNumber % list.length;
       byDay.set(day, [...list.slice(k), ...list.slice(0, k)]);
     }
+    // A one-off can only be caught this week; the weekly class is there next week too.
+    byDay.get(day)!.sort((a, b) => Number(a.is_recurring ?? false) - Number(b.is_recurring ?? false) || preference(a) - preference(b));
   }
   const days = [...byDay.keys()].sort();
   while (picked.length < limit) {

@@ -91,11 +91,12 @@ export function eventRejectedNotification(eventName: string, reason?: string): s
 export function newsletterWelcome(unsubUrl: string): string {
   return layout(`
     <h2 style="margin:0 0 16px;font-family:'Lora',Georgia,serif;color:${COLORS.deepGreen};">Welcome to The Ubudian!</h2>
-    <p>Every Wednesday morning we&rsquo;ll send you the week ahead in Ubud: the best food and drink deals, and the ceremonies, dance, music and gatherings worth clearing an evening for.</p>
-    <p>In the meantime, here are this week&rsquo;s deals:</p>
+    <p>Every Wednesday morning we&rsquo;ll send you the week ahead in Ubud: the ceremonies, dance, music and gatherings worth clearing an evening for, and the best deals.</p>
+    <p>In the meantime, here is what&rsquo;s on this week:</p>
     <p style="margin-top:20px;">
-      <a href="${SITE_URL}/deals" style="display:inline-block;padding:10px 24px;background-color:${COLORS.deepGreen};color:#ffffff;text-decoration:none;border-radius:4px;font-weight:600;">See this week&rsquo;s deals</a>
+      <a href="${SITE_URL}/ubud-events-this-week" style="display:inline-block;padding:10px 24px;background-color:${COLORS.deepGreen};color:#ffffff;text-decoration:none;border-radius:4px;font-weight:600;">See this week&rsquo;s events</a>
     </p>
+    <p style="margin-top:12px;font-size:14px;">Eating out? <a href="${SITE_URL}/deals" style="color:#B85C3F;text-decoration:underline;">This week&rsquo;s deals</a></p>
     <p style="margin-top:24px;padding-top:20px;border-top:1px solid #eee;font-size:14px;color:#666;">
       Want personalized event recommendations? Take the 90-second Ubud Spirit Quiz:
       <a href="${SITE_URL}/quiz" style="color:#B85C3F;text-decoration:underline;font-weight:600;">Take the Quiz</a>

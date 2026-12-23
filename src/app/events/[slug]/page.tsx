@@ -279,6 +279,10 @@ export default async function EventPage({ params }: EventPageProps) {
                   </Link>
                 ))}
               </div>
+              <p className="mt-5 text-sm text-foreground">
+                Hear before the next one: our pick of the week&apos;s events, by email every Wednesday. Free.
+              </p>
+              <NewsletterSignup source="event_past" className="mt-2 sm:max-w-sm" />
             </div>
           </div>
         ) : (
@@ -313,17 +317,24 @@ export default async function EventPage({ params }: EventPageProps) {
         </div>
 
         {/* Weekly email, one compact line just below the description: asked once the reader knows what
-            the event is, not before. The page's only sign-up. */}
-        <div className="mx-auto mb-10 mt-8 max-w-3xl px-4 sm:px-6">
-          <div className="flex flex-col gap-3 rounded-lg border border-brand-gold/20 bg-brand-gold/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-foreground">
-              See what else is on in Ubud: our pick of the week&apos;s events, by email every Wednesday. Free.
-            </p>
-            <div className="w-full sm:max-w-sm">
-              <NewsletterSignup source="event" />
+            the event is, not before. An event that is over asks in its panel at the top instead. */}
+        {isPast ? (
+          <div className="mb-10" />
+        ) : (
+          <div className="mx-auto mb-10 mt-8 max-w-3xl px-4 sm:px-6">
+            <div className="flex flex-col gap-3 rounded-lg border border-brand-gold/20 bg-brand-gold/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-medium text-foreground">What else is on this week?</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  Our pick of Ubud&apos;s events, by email every Wednesday. Free.
+                </p>
+              </div>
+              <div className="w-full sm:max-w-sm">
+                <NewsletterSignup source="event" />
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Facilitator card (renders nothing if no linked story) */}
         <div className="mx-auto max-w-3xl px-4 sm:px-6">

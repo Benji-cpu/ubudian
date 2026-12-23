@@ -8,7 +8,7 @@ import { Loader2, CheckCircle2, Share2 } from "lucide-react";
 import { SITE_URL } from "@/lib/constants";
 import { isNewsletterSource, rememberedSource } from "@/lib/newsletter-source";
 
-const SHARE_TEXT = `A free weekly email with Ubud's best deals and what's on: ${SITE_URL}/newsletter`;
+const SHARE_TEXT = `A free weekly email with what's on in Ubud, and the best deals: ${SITE_URL}/newsletter?src=friend`;
 
 interface NewsletterSignupProps {
   className?: string;
@@ -85,6 +85,10 @@ export function NewsletterSignup({ className, variant = "light", source: fallbac
   }
 
   const isDark = variant === "dark";
+  // Someone who signed up on a deals page came for deals; everyone else came for what's on.
+  const next = fallback?.startsWith("deal")
+    ? { href: "/deals", label: "this week's deals are here" }
+    : { href: "/ubud-events-this-week", label: "this week's events are here" };
 
   if (status === "success") {
     return (
@@ -95,8 +99,8 @@ export function NewsletterSignup({ className, variant = "light", source: fallbac
         </div>
         <p className={`mt-2 text-center text-sm ${isDark ? "text-brand-off-white/80" : "text-muted-foreground"}`}>
           Don&apos;t wait for Wednesday:{" "}
-          <Link href="/deals" className="font-medium underline">
-            this week&apos;s deals are here
+          <Link href={next.href} className="font-medium underline">
+            {next.label}
           </Link>
           .
         </p>

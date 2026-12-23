@@ -6,7 +6,7 @@ import { filterEventsInRange } from "@/lib/events/filter-range";
 import { visibleListings } from "@/lib/events/listing-checks";
 import { digestRecipients, type DigestProfile, type DigestSubscriber } from "@/lib/email/digest-recipients";
 import { buildSpread } from "@/lib/quiz/build-spread";
-import { buildWeeklyDigestEmailHtml } from "@/lib/email/weekly-digest-email";
+import { buildWeeklyDigestEmailHtml, buildWeeklyEventsSubject, eventsNamedIn } from "@/lib/email/weekly-digest-email";
 import { buildWeeklySubject, issueNumberFor, pickWeeklyDeals } from "@/lib/email/weekly-deals";
 import { readWeeklyOpener } from "@/lib/email/weekly-opener";
 import { spreadAcrossWeek } from "@/lib/email/week-spread";
@@ -22,7 +22,10 @@ import { EVENT_COLUMNS } from "@/lib/events/columns";
 export const maxDuration = 60;
 
 /** How many of the events desk's picks the email carries. */
-const WEEK_PICKS_LIMIT = 5;
+const WEEK_PICKS_LIMIT = 8;
+
+/** Events listed from the week's calendar: the whole list when there are no picks, else a few after them. */
+const WEEK_EVENTS_LIMIT = 8;
 
 /**
  * The weekly email — runs Wednesday mornings (Bali) via GitHub Actions
@@ -30,13 +33,13 @@ const WEEK_PICKS_LIMIT = 5;
  * there is no Beehiiv step. Recipients, one email per address:
  *   - active `newsletter_subscribers` (the footer and quiz sign-ups), and
  *   - profiles with a quiz archetype or at least one saved event,
- * minus anyone unsubscribed on either list. Each gets up to 5 events from the
+ * minus anyone unsubscribed on either list. Each gets up to 8 events from the
  * next 7 Bali days — spread-matched to their archetype when they have one,
  * the top of the window otherwise — with an unsubscribe link and header.
  * Idempotent per address per ISO week via transactional_sends.
  *
  * Test param: ?only=<email> restricts sends to that address.
- * ?deals=1 opens the issue with this week's live deals (src/lib/email/weekly-deals.ts).
+ * ?deals=1 closes the issue with this week's live deals (src/lib/email/weekly-deals.ts).
  * The scheduled workflow passes it (Ben's yes on the first deals issue, 5 Oct).
  * ?dry=1 builds the issue's contents and counts and returns them without sending or touching
  * the ledger (the Monday preflight in the workflow reads it); with &html=1 it also returns a
@@ -108,10 +111,12 @@ export async function POST(request: Request) {
 
   const issueNumber = issueNumberFor(bali.dateStr);
   const opener = readWeeklyOpener(bali.dateStr);
+  const named = eventsNamedIn(opener, weekEvents);
   const deals = includeDeals
-    ? pickWeeklyDeals(await getLiveSpecials(), bali.dayOfWeek, undefined, issueNumber, opener)
+    ? pickWeeklyDeals((await getLiveSpecials()).filter((s) => !s.expires_on || s.expires_on >= bali.dateStr), bali.dayOfWeek, undefined, issueNumber, opener)
     : [];
-  const subject = buildWeeklySubject(deals, opener);
+  // Events lead (Ben, 23 Dec 2026); a week with no events at all falls back to the deals.
+  const subject = weekPicks.length > 0 || weekEvents.length > 0 ? buildWeeklyEventsSubject(weekPicks, named) : buildWeeklySubject(deals, opener);
 
   const recipients = digestRecipients(
     (profilesRes.data ?? []) as DigestProfile[],
@@ -134,13 +139,14 @@ export async function POST(request: Request) {
         ...(withHtml && {
           html: buildWeeklyDigestEmailHtml({
             archetype: null,
-            events: spreadAcrossWeek(weekEvents, 5, bali.dateStr, issueNumber),
+            events: spreadAcrossWeek(weekEvents, WEEK_EVENTS_LIMIT, bali.dateStr, issueNumber),
             siteUrl: SITE_URL,
             unsubUrl: `${SITE_URL}/unsubscribe`,
             weekLabel,
             deals,
             picks: weekPicks,
             opener,
+            named,
           }),
         }),
       },
@@ -159,8 +165,8 @@ export async function POST(request: Request) {
       : null;
 
     const picks = archetype
-      ? buildSpread(archetype, weekEvents, { eventLimit: 5 }).events
-      : spreadAcrossWeek(weekEvents, 5, bali.dateStr, issueNumber);
+      ? buildSpread(archetype, weekEvents, { eventLimit: WEEK_EVENTS_LIMIT }).events
+      : spreadAcrossWeek(weekEvents, WEEK_EVENTS_LIMIT, bali.dateStr, issueNumber);
 
     if (picks.length === 0 && weekPicks.length === 0 && deals.length === 0) {
       skippedEmpty++;
@@ -196,6 +202,7 @@ export async function POST(request: Request) {
       deals,
       picks: weekPicks,
       opener,
+      named,
     });
     const ok = await sendTransactionalEmail(recipient.email, subject, html, {
       unsubUrl,
@@ -219,13 +226,14 @@ export async function POST(request: Request) {
           subject,
           html: buildWeeklyDigestEmailHtml({
             archetype: null,
-            events: spreadAcrossWeek(weekEvents, 5, bali.dateStr, issueNumber),
+            events: spreadAcrossWeek(weekEvents, WEEK_EVENTS_LIMIT, bali.dateStr, issueNumber),
             siteUrl: SITE_URL,
             unsubUrl: `${SITE_URL}/newsletter`,
             weekLabel,
             deals,
             picks: weekPicks,
             opener,
+            named,
           }),
         }
       : undefined;

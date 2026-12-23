@@ -12,8 +12,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { nowInBali } from "@/lib/events/bali-time";
 import { filterEventsInRange } from "@/lib/events/filter-range";
 import { visibleListings } from "@/lib/events/listing-checks";
-import { buildWeeklyDigestEmailHtml } from "@/lib/email/weekly-digest-email";
-import { issueNumberFor, pickWeeklyDeals, buildPreheader } from "@/lib/email/weekly-deals";
+import { buildWeeklyDigestEmailHtml, buildWeeklyEventsSubject, eventsNamedIn } from "@/lib/email/weekly-digest-email";
+import { issueNumberFor, pickWeeklyDeals } from "@/lib/email/weekly-deals";
 import { readWeeklyOpener } from "@/lib/email/weekly-opener";
 import { spreadAcrossWeek } from "@/lib/email/week-spread";
 import { getLiveSpecials } from "@/lib/specials/queries";
@@ -39,10 +39,11 @@ async function main() {
   const weekEvents = filterEventsInRange(visibleListings((data ?? []) as Event[]), dateStr, toStr);
   const issue = issueNumberFor(dateStr);
   const opener = readWeeklyOpener(dateStr);
-  const deals = pickWeeklyDeals(await getLiveSpecials(), day.getDay(), undefined, issue, opener);
-  const picks = spreadAcrossWeek(weekEvents, 5, dateStr, issue);
+  const named = eventsNamedIn(opener, weekEvents);
+  const deals = pickWeeklyDeals((await getLiveSpecials()).filter((s) => !s.expires_on || s.expires_on >= dateStr), day.getDay(), undefined, issue, opener);
+  const picks = spreadAcrossWeek(weekEvents, 8, dateStr, issue);
 
-  const deskPicks = (await getWeekPicks(db, new Date(`${dateStr}T01:00:00Z`))).slice(0, 5).map(({ event, why }) => ({ event, why }));
+  const deskPicks = (await getWeekPicks(db, new Date(`${dateStr}T01:00:00Z`))).slice(0, 8).map(({ event, why }) => ({ event, why }));
 
   const html = buildWeeklyDigestEmailHtml({
     archetype: null,
@@ -52,11 +53,13 @@ async function main() {
     weekLabel: `Week of ${day.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`,
     deals,
     opener,
+    named,
     picks: deskPicks,
   });
   writeFileSync(out, html);
   console.log(`${out}: ${deals.length} deals, ${deskPicks.length} desk picks, ${picks.length} events`);
-  console.log(`preheader: ${buildPreheader(deals, picks.length, opener)}`);
+  console.log(`subject: ${buildWeeklyEventsSubject(deskPicks, named)}`);
+  console.log(`preheader: ${html.match(/opacity:0;color:transparent;">([^<]*)/)?.[1] ?? ""}`);
   for (const s of deals) console.log(`  deal: ${s.venue_name} — ${s.title}`);
   for (const e of picks) console.log(`  event: ${e.start_date} ${e.title}`);
 }

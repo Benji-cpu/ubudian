@@ -353,18 +353,30 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
       <RefreshOnFocus />
 
       <EventsHero totalCount={heroCount} />
-      <p className="mx-auto mt-3 max-w-5xl px-4 text-sm text-muted-foreground sm:px-6">
-        Eating out first?{" "}
-        <Link href="/deals" className="font-medium text-brand-deep-green underline underline-offset-4">
-          Today&apos;s food deals in Ubud
-        </Link>
-      </p>
+      {/* Sign-up on the first phone screen: it used to sit under eight picks, and nobody reached it (23 Dec 2026). */}
+      <section className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-3 rounded-lg border border-brand-gold/20 bg-brand-gold/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-foreground">
+            Our pick of what&apos;s on in Ubud, in one email every Wednesday. Free.
+          </p>
+          <div className="w-full sm:max-w-sm">
+            <NewsletterSignup source="events_top" />
+          </div>
+        </div>
+      </section>
 
       {/* Picks only on the plain agenda: a filtered or calendar view is the
           reader asking for something specific. */}
       {!useOwnViewport && !isMapView && Object.keys(params).every((k) => k === "view") && (
         <WeekPicks picks={weekPicks} />
       )}
+
+      <p className="mx-auto mt-3 max-w-5xl px-4 text-sm text-muted-foreground sm:px-6">
+        Eating out first?{" "}
+        <Link href="/deals" className="font-medium text-brand-deep-green underline underline-offset-4">
+          Today&apos;s food deals in Ubud
+        </Link>
+      </p>
 
       {spotlight && (
         <div className="mt-2">
@@ -422,17 +434,6 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
           <ArchetypeExplainer variant="strip" />
         </section>
       )}
-
-      <section className="mx-auto max-w-7xl px-4 pb-5 sm:px-6 sm:pb-8 lg:px-8">
-        <div className="flex flex-col gap-3 rounded-lg border border-brand-gold/20 bg-brand-gold/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-foreground">
-            Our pick of what&apos;s on in Ubud, in one email every Wednesday. Free.
-          </p>
-          <div className="w-full sm:max-w-sm">
-            <NewsletterSignup source="events_top" />
-          </div>
-        </div>
-      </section>
 
       {/* Deals: the agenda is the most visited page, so the week's deals sit above the list */}
       {!useOwnViewport && !isMapView && (

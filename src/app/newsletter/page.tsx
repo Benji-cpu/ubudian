@@ -13,9 +13,9 @@ import { SITE_URL } from "@/lib/constants";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "The Ubudian weekly — Ubud's best deals and what's on",
+  title: "The Ubudian weekly — what's on in Ubud, and the best deals",
   description:
-    "One email every Wednesday morning: the week's best food and drink deals in Ubud, and the gatherings worth clearing an evening for. Free.",
+    "One email every Wednesday morning: the gatherings in Ubud worth clearing an evening for, and the week's best deals. Free.",
   alternates: { canonical: `${SITE_URL}/newsletter` },
 };
 
@@ -41,11 +41,11 @@ export default async function NewsletterPage() {
             Every Wednesday morning
           </p>
           <h1 className="mt-3 font-serif text-4xl font-medium tracking-tight text-brand-off-white sm:text-5xl">
-            Ubud&apos;s best deals, and what&apos;s on
+            What&apos;s on in Ubud, every week
           </h1>
           <p className="mt-4 text-lg text-brand-off-white/80">
-            One short email: the week&apos;s food and drink deals, then the ceremonies,
-            music and gatherings worth clearing an evening for. Free.
+            One short email: the ceremonies, music, dance and gatherings worth clearing
+            an evening for, then the week&apos;s best deals. Free.
           </p>
           <NewsletterSignup
             variant="dark"
@@ -107,7 +107,7 @@ export default async function NewsletterPage() {
             })}
           </ul>
           <p className="mt-6 text-sm text-muted-foreground">
-            Each Wednesday&apos;s email brings the week&apos;s deals and events.{" "}
+            Each Wednesday&apos;s email brings the week&apos;s events, then the deals.{" "}
             <Link href={DEALS_PATH} className="font-medium text-brand-deep-green underline dark:text-brand-gold">
               See every deal
             </Link>
