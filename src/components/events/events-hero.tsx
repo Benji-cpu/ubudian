@@ -1,3 +1,12 @@
+import Link from "next/link";
+
+/** The question most readers arrive with, many of them from ChatGPT: what is on now (24 Dec 2026). */
+const WHEN = [
+  { href: "/ubud-tonight", label: "Tonight" },
+  { href: "/ubud-this-weekend", label: "This weekend" },
+  { href: "/ubud-events-this-week", label: "This week" },
+];
+
 interface EventsHeroProps {
   totalCount?: number;
   /**
@@ -33,6 +42,17 @@ export function EventsHero({ totalCount, asHeading = true }: EventsHeroProps) {
             ? `${totalCount} gatherings coming up: dance, sound, ceremony, workshops and more.`
             : "Dance, sound, ceremony, workshops and more, checked every night."}
         </p>
+        <nav aria-label="Events by day" className="mt-3 flex flex-wrap gap-2">
+          {WHEN.map((w) => (
+            <Link
+              key={w.href}
+              href={w.href}
+              className="inline-flex min-h-11 items-center rounded-full border border-brand-gold/40 px-4 text-sm font-medium text-foreground transition-colors hover:border-brand-gold hover:bg-brand-gold/10"
+            >
+              {w.label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </section>
   );

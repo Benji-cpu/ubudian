@@ -39,7 +39,7 @@ const VIEWS_USING_OWN_VIEWPORT = new Set(["calendar", "week"]);
 export const metadata: Metadata = {
   title: "Events in Ubud",
   description:
-    "Tantra workshops, sound journeys, breathwork, ecstatic dance, medicine song circles, and sacred ceremonies happening in Ubud this week.",
+    "What's on in Ubud tonight, this weekend and this week: dance, music, ceremonies, sound and workshops, with times, venues and prices. Checked every night.",
 };
 
 const ARCHETYPE_NAMES: Record<string, string> = {
