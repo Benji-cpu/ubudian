@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  alsoOnThatDay,
+  pageDay,
   baliWeek,
   listingWeek,
   eventCount,
@@ -310,5 +312,45 @@ describe("thisWeekendByDay", () => {
     expect(weekendTitle("2027-01-29", "2027-01-31")).toBe("Things to do in Ubud this weekend (Fri 29 – Sun 31 Jan)");
     expect(weekendTitle("2026-11-27", "2026-11-29")).toBe("Things to do in Ubud this weekend (Fri 27 – Sun 29 Nov)");
     expect(weekendTitle("2026-12-25", "2026-12-27")).toBe("Things to do in Ubud this weekend (Fri 25 – Sun 27 Dec)");
+  });
+});
+
+describe("alsoOnThatDay", () => {
+  // Thu 24 Dec 2026, 17:00 in Bali.
+  const now = new Date("2026-12-24T09:00:00Z");
+  const weekly = (id: string, start_time: string) =>
+    ev({ id, start_date: "2026-12-05", start_time, is_recurring: true, recurrence_rule: "FREQ=WEEKLY;BYDAY=SA" });
+  const ids = (events: Event[]) => events.map((e) => e.id);
+
+  it("lists the same day in time order, weekly classes on their day included, without the event itself or other days", () => {
+    const self = ev({ id: "self", start_date: "2026-12-26", start_time: "18:00" });
+    const list = [self, ev({ id: "late", start_date: "2026-12-26", start_time: "20:00" }), weekly("class", "09:00"), ev({ id: "sunday", start_date: "2026-12-27", start_time: "10:00" })];
+    expect(ids(alsoOnThatDay(list, self, now))).toEqual(["class", "late"]);
+  });
+
+  it("keeps one-offs before weekly classes when the day is full", () => {
+    const self = ev({ id: "self", start_date: "2026-12-26" });
+    const list = [weekly("a", "07:00"), weekly("b", "08:00"), weekly("c", "09:00"), weekly("d", "10:00"), ev({ id: "once", start_date: "2026-12-26", start_time: "19:00" })];
+    expect(ids(alsoOnThatDay(list, self, now))).toEqual(["a", "b", "c", "once"]);
+  });
+
+  it("picks the ones closest to its own start time", () => {
+    const self = ev({ id: "self", start_date: "2026-12-26", start_time: "18:00" });
+    const at = (id: string, start_time: string | null) => ev({ id, start_date: "2026-12-26", start_time });
+    const list = [at("untimed", null), at("dawn", "06:00"), at("four", "16:00"), at("seven", "19:00"), at("eight", "20:00")];
+    expect(ids(alsoOnThatDay(list, self, now, 3))).toEqual(["four", "seven", "eight"]);
+  });
+
+  it("drops a second listing of the same title", () => {
+    const self = ev({ id: "self", title: "Kirtan", start_date: "2026-12-26" });
+    const list = [ev({ id: "copy", title: "kirtan ", start_date: "2026-12-26" }), ev({ id: "x", title: "Jam", start_date: "2026-12-26", start_time: "10:00" }), ev({ id: "y", title: "Jam", start_date: "2026-12-26", start_time: "11:00" })];
+    expect(ids(alsoOnThatDay(list, self, now))).toEqual(["x"]);
+  });
+
+  it("shows only what is still ahead when the event is today, or a longer one under way", () => {
+    const retreat = ev({ id: "retreat", start_date: "2026-12-22", end_date: "2026-12-28" });
+    const list = [retreat, ev({ id: "over", start_date: "2026-12-24", start_time: "09:00", end_time: "10:00" }), ev({ id: "tonight", start_date: "2026-12-24", start_time: "19:00" })];
+    expect(pageDay(retreat, now)).toBe("2026-12-24");
+    expect(ids(alsoOnThatDay(list, retreat, now))).toEqual(["tonight"]);
   });
 });

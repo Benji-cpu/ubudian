@@ -5,6 +5,7 @@ import { MarkdownContent } from "@/components/content/markdown-content";
 import { ShareButtons } from "@/components/content/share-buttons";
 import { EventJsonLd } from "@/components/events/event-json-ld";
 import { AddToCalendarButton } from "@/components/events/add-to-calendar-button";
+import { AlsoOnThatDay } from "@/components/events/also-on-that-day";
 import { EventCard } from "@/components/events/event-card";
 import { EventHero } from "@/components/events/event-hero";
 import { rolledForward } from "@/lib/events/buckets";
@@ -13,6 +14,7 @@ import { EventMap } from "@/components/events/event-map";
 import Link from "next/link";
 import { hubsForVenue, hubsForVibeTags } from "@/lib/hubs";
 import { longDate } from "@/lib/events/timetable";
+import { getPublicListings } from "@/lib/events/timetable-queries";
 import { HowToGetIn } from "@/components/events/how-to-get-in";
 import { NewsletterSignup } from "@/components/layout/newsletter-signup";
 import { FacilitatorCard } from "@/components/events/facilitator-card";
@@ -219,6 +221,8 @@ export default async function EventPage({ params }: EventPageProps) {
   // so the page says so and points at what is on now instead of selling tickets.
   const lastDay = e.end_date ?? e.start_date;
   const isPast = !e.is_recurring && Boolean(lastDay) && lastDay < nowInBali().dateStr;
+  // The same cached list /ubud-tonight reads (one read per 15 minutes, however many event pages).
+  const listings = isPast ? [] : await getPublicListings();
   const nowLinks = isPast
     ? [
         // vibe_tags is selected (EVENT_COLUMNS) but not on the Event type.
@@ -321,7 +325,8 @@ export default async function EventPage({ params }: EventPageProps) {
         {isPast ? (
           <div className="mb-10" />
         ) : (
-          <div className="mx-auto mb-10 mt-8 max-w-3xl px-4 sm:px-6">
+          <div className="mx-auto mb-10 mt-8 max-w-3xl space-y-6 px-4 sm:px-6">
+            <AlsoOnThatDay event={eRolled} listings={listings} />
             <div className="flex flex-col gap-3 rounded-lg border border-brand-gold/20 bg-brand-gold/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium text-foreground">What else is on this week?</p>
@@ -433,7 +438,7 @@ export default async function EventPage({ params }: EventPageProps) {
             <h2 className="font-serif text-2xl font-bold text-brand-deep-green">
               More like this
             </h2>
-            <div className="mt-8 grid gap-3 md:grid-cols-2">
+            <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-2">
               {related.map((relatedEvent) => (
                 <EventCard key={relatedEvent.id} event={relatedEvent} />
               ))}

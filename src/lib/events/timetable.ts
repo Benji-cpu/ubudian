@@ -275,6 +275,35 @@ export function yourWeekHeading(events: Pick<Event, "start_date">[], now: Date =
   return { title: "Next up for you", line: `Events that suit you, ${when}.` };
 }
 
+/** The day an event page is about: its next date, or today when a longer event is already under way. */
+export function pageDay(event: Pick<Event, "start_date">, now: Date = new Date()): string {
+  return dayOf(event, nowInBali(now).dateStr);
+}
+
+/**
+ * What else is on the same day as `event` (rolled forward), for its page: up to `limit` listings in
+ * time order. When more are on than fit, one-offs come before weekly classes, then the closest in start
+ * time. Today it is only what a reader can still get to. The event itself, its double listings and a second row of the same title are left out.
+ */
+export function alsoOnThatDay(listings: Event[], event: Event, now: Date = new Date(), limit = 4): Event[] {
+  const day = pageDay(event, now);
+  const onDay = day === nowInBali(now).dateStr ? stillAheadToday(listings, now) : occurrencesBetween(listings, day, day);
+  const key = (e: Event) => e.title.trim().toLowerCase();
+  // Minutes from this event's start: a 6 PM reader is choosing between evenings, not mornings.
+  const own = parseTimeToMinutes(event.start_time);
+  const gap = (e: Event) => {
+    const at = parseTimeToMinutes(e.start_time);
+    return own === null ? 0 : at === null ? 24 * 60 : Math.abs(at - own);
+  };
+  const seen = new Set([key(event)]);
+  return onDay
+    .filter((e) => e.id !== event.id)
+    .sort((a, b) => Number(a.is_recurring) - Number(b.is_recurring) || gap(a) - gap(b) || compareByTime(a, b))
+    .filter((e) => !seen.has(key(e)) && !!seen.add(key(e)))
+    .slice(0, limit)
+    .sort(compareByTime);
+}
+
 /** Directions: the listing's own Maps link, else a Maps search for the venue in Ubud. */
 export function eventMapHref(e: Pick<Event, "venue_map_url" | "venue_name" | "venue_address">): string | null {
   if (e.venue_map_url && isSafeUrl(e.venue_map_url)) return e.venue_map_url;
