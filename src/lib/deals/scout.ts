@@ -43,6 +43,17 @@ export type ScoutTodoItem = Omit<VenueRow, "researched_at" | "next_check_on" | "
 
 const VENUE_COLS = "id, name, area, category, website_url, instagram_handle, google_maps_url, lat, lng, researched_at, next_check_on, closed_at";
 
+/**
+ * A deal whose own terms name a last day carries "[ends YYYY-MM-DD]" in its
+ * research_note. "Still on their page" must never push it past that day: Kaveri's
+ * 2026-only offer was once renewed into 2027 this way.
+ */
+export function renewedUntil(today: string, researchNote: string | null | undefined): string {
+  const until = addDaysToDateStr(today, SPECIAL_LIFETIME_DAYS);
+  const ends = researchNote?.match(/\[ends (\d{4}-\d{2}-\d{2})\]/)?.[1];
+  return ends && ends < until ? ends : until;
+}
+
 export async function todo(limit = SCOUT_PER_NIGHT, now: Date = new Date()): Promise<ScoutTodoItem[]> {
   const supabase = createAdminClient();
   const today = nowInBali(now).dateStr;
@@ -255,12 +266,12 @@ export async function apply(input: Findings, now: Date = new Date()): Promise<Sc
 
     // Reconfirm by source: still on their own page renews 30 days; gone comes down.
     for (const r of f.renew) {
-      const { data: sp } = await supabase.from("specials").select("id, venue_id, status").eq("id", r.special_id).maybeSingle();
+      const { data: sp } = await supabase.from("specials").select("id, venue_id, status, research_note").eq("id", r.special_id).maybeSingle();
       if (!sp || sp.venue_id !== venue.id || sp.status !== "live") continue;
       if (r.still_running) {
         await supabase
           .from("specials")
-          .update({ confirmed_at: now.toISOString(), expires_on: addDaysToDateStr(today, SPECIAL_LIFETIME_DAYS), source_url: r.source_url ?? undefined, updated_at: now.toISOString() })
+          .update({ confirmed_at: now.toISOString(), expires_on: renewedUntil(today, sp.research_note), source_url: r.source_url ?? undefined, updated_at: now.toISOString() })
           .eq("id", sp.id);
         report.renewed += 1;
       } else {
