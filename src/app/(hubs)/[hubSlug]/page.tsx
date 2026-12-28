@@ -7,6 +7,7 @@ import { NewsletterSignup } from "@/components/layout/newsletter-signup";
 import { HubJsonLd } from "@/components/hubs/hub-json-ld";
 import { WeeklyDeals } from "@/components/specials/weekly-deals";
 import { EventGridCard } from "@/components/events/event-grid-card";
+import { TimetableSubscribe } from "@/components/events/timetable";
 import { stripEmbeddings } from "@/lib/events/strip-embedding";
 import { visibleListings } from "@/lib/events/listing-checks";
 import { formatRecurrenceRule, parseRecurrenceRule, daysOfWeekArray } from "@/lib/recurrence";
@@ -115,6 +116,13 @@ export default async function HubPage({
             </p>
           ))}
         </div>
+
+        {/* The full sign-up block sits below the listings, about 13 phone screens down on a busy venue. */}
+        {events.length > 0 && (
+          <div className="mt-8">
+            <TimetableSubscribe source="hub" />
+          </div>
+        )}
 
         {weekly.length > 0 && (
           <section className="mt-12">
