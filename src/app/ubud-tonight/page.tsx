@@ -64,6 +64,10 @@ export default async function UbudTonightPage() {
       </section>
 
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+        <div className="mb-8">
+          <TimetableSubscribe source="ubud_tonight" />
+        </div>
+
         {tonight.length > 0 ? (
           <ul className="divide-y divide-border">
             {tonight.map((e) => (
@@ -81,10 +85,6 @@ export default async function UbudTonightPage() {
         )}
 
         <WeeklyDeals pageSlug="ubud-tonight" />
-
-        <div className="mt-8">
-          <TimetableSubscribe source="ubud_tonight" />
-        </div>
 
         <div className="mt-6">
           <TimetableNotes events={tonight} />

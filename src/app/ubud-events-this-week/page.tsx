@@ -71,6 +71,10 @@ export default async function UbudThisWeekPage() {
       </section>
 
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+        <div className="mb-8">
+          <TimetableSubscribe source="ubud_this_week" />
+        </div>
+
         <div className="space-y-10">
           {days.map((d, i) => (
             <Fragment key={d.date}>
@@ -91,10 +95,6 @@ export default async function UbudThisWeekPage() {
               {i === 0 && <WeeklyDeals pageSlug="ubud-events-this-week" />}
             </Fragment>
           ))}
-        </div>
-
-        <div className="mt-10">
-          <TimetableSubscribe source="ubud_this_week" />
         </div>
 
         <div className="mt-6">
