@@ -36,6 +36,14 @@ describe("eventJsonLd", () => {
     });
   });
 
+  it("always has a description: short, then long, then title and venue", () => {
+    expect(eventJsonLd(base).description).toBe("Barefoot, phone-free.");
+    const noShort = { ...base, short_description: null } as unknown as Event;
+    expect(eventJsonLd({ ...noShort, description: "A long story." } as Event).description).toBe("A long story.");
+    expect(eventJsonLd(noShort).description).toBe("Ecstatic Dance at Paradiso Ubud");
+    expect(eventJsonLd({ ...noShort, venue_name: null } as Event).description).toBe("Ecstatic Dance in Ubud, Bali");
+  });
+
   it("still names a location when the venue is unknown, because Google rejects an Event without one", () => {
     const ld = eventJsonLd({ ...base, venue_name: null } as unknown as Event, "https://theubudian.life");
     expect(ld.location).toMatchObject({ "@type": "Place", name: "Ubud", address: { addressLocality: "Ubud", addressCountry: "ID" } });

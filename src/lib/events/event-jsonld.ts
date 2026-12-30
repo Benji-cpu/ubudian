@@ -49,6 +49,13 @@ export function eventJsonLd(e: Event, siteUrl: string = SITE_URL): Record<string
             }
         : null;
 
+  // Google asks for a description on every Event. Timetable pages don't load the
+  // long text, so the last resort is a plain line from the title and venue.
+  const description =
+    e.short_description?.trim() ||
+    e.description?.trim().slice(0, 200) ||
+    `${e.title} ${e.venue_name ? `at ${e.venue_name}` : "in Ubud, Bali"}`;
+
   return {
     "@context": "https://schema.org",
     "@type": "Event",
@@ -69,7 +76,7 @@ export function eventJsonLd(e: Event, siteUrl: string = SITE_URL): Record<string
       },
       ...(e.latitude != null && e.longitude != null && { geo: { "@type": "GeoCoordinates", latitude: e.latitude, longitude: e.longitude } }),
     },
-    ...(e.short_description && { description: e.short_description }),
+    description,
     ...(e.cover_image_url && { image: [e.cover_image_url] }),
     ...(e.organizer_name && { organizer: { "@type": "Organization", name: e.organizer_name } }),
     ...(offers && { offers }),
