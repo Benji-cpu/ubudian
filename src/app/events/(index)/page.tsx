@@ -357,10 +357,10 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
       <section className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 rounded-lg border border-brand-gold/20 bg-brand-gold/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-foreground">
-            Our pick of what&apos;s on in Ubud, in one email every Wednesday. Free.
+            Get a short list for the next seven days by email now, then a new one every Wednesday. Free.
           </p>
           <div className="w-full sm:max-w-sm">
-            <NewsletterSignup source="events_top" />
+            <NewsletterSignup source="events_top" cta="Send my list" />
           </div>
         </div>
       </section>
@@ -528,12 +528,13 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
             Never miss the good ones.
           </p>
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#FAF5EC]/70">
-            One email a week, every Wednesday: the ceremonies, dance floors and
-            circles worth clearing an evening for, plus the best deals.
+            Ceremonies, dance floors and circles: a short list for the next seven days
+            by email now, then a new one every Wednesday. Free.
           </p>
           <NewsletterSignup
             variant="dark"
             source="events"
+            cta="Send my list"
             className="mx-auto mt-6 max-w-md text-left"
           />
         </div>

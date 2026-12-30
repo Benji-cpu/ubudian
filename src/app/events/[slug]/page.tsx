@@ -284,9 +284,9 @@ export default async function EventPage({ params }: EventPageProps) {
                 ))}
               </div>
               <p className="mt-5 text-sm text-foreground">
-                Hear before the next one: our pick of the week&apos;s events, by email every Wednesday. Free.
+                Get a short list for the next seven days by email now, then a new one every Wednesday. Free.
               </p>
-              <NewsletterSignup source="event_past" className="mt-2 sm:max-w-sm" />
+              <NewsletterSignup source="event_past" cta="Send my list" className="mt-2 sm:max-w-sm" />
             </div>
           </div>
         ) : (
@@ -329,13 +329,13 @@ export default async function EventPage({ params }: EventPageProps) {
             <AlsoOnThatDay event={eRolled} listings={listings} />
             <div className="flex flex-col gap-3 rounded-lg border border-brand-gold/20 bg-brand-gold/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="font-medium text-foreground">What else is on this week?</p>
+                <p className="font-medium text-foreground">Planning your week in Ubud?</p>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  Our pick of Ubud&apos;s events, by email every Wednesday. Free.
+                  Get a short list for the next seven days by email now, then a new one every Wednesday. Free.
                 </p>
               </div>
               <div className="w-full sm:max-w-sm">
-                <NewsletterSignup source="event" />
+                <NewsletterSignup source="event" cta="Send my list" />
               </div>
             </div>
           </div>

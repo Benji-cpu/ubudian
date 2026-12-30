@@ -15,6 +15,8 @@ interface NewsletterSignupProps {
   variant?: "light" | "dark";
   /** Where the sign-up happened when the link has no valid source. */
   source?: string;
+  /** The button's words, where the text beside the form promises the week's events now. */
+  cta?: string;
 }
 
 const FROM_SOURCES = new Set(["poster", "partner", "venue_share", "facebook", "reddit"]);
@@ -43,7 +45,7 @@ function getStoredArchetype(): string | null {
   }
 }
 
-export function NewsletterSignup({ className, variant = "light", source: fallback }: NewsletterSignupProps) {
+export function NewsletterSignup({ className, variant = "light", source: fallback, cta = "Subscribe" }: NewsletterSignupProps) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -71,7 +73,7 @@ export function NewsletterSignup({ className, variant = "light", source: fallbac
       }
 
       setStatus("success");
-      setMessage("You're in. One email every Wednesday morning.");
+      setMessage("You're in. This week's events are on their way to your inbox.");
       setEmail("");
       try {
         localStorage.setItem("ubudian_subscribed", "true");
@@ -87,8 +89,8 @@ export function NewsletterSignup({ className, variant = "light", source: fallbac
   const isDark = variant === "dark";
   // Someone who signed up on a deals page came for deals; everyone else came for what's on.
   const next = fallback?.startsWith("deal")
-    ? { href: "/deals", label: "this week's deals are here" }
-    : { href: "/ubud-events-this-week", label: "this week's events are here" };
+    ? { href: "/deals", label: "this week's deals here" }
+    : { href: "/ubud-events-this-week", label: "this week's events here" };
 
   if (status === "success") {
     return (
@@ -98,7 +100,7 @@ export function NewsletterSignup({ className, variant = "light", source: fallbac
           <p className="text-sm font-medium">{message}</p>
         </div>
         <p className={`mt-2 text-center text-sm ${isDark ? "text-brand-off-white/80" : "text-muted-foreground"}`}>
-          Don&apos;t wait for Wednesday:{" "}
+          After that, one email every Wednesday morning. You can also see{" "}
           <Link href={next.href} className="font-medium underline">
             {next.label}
           </Link>
@@ -138,7 +140,7 @@ export function NewsletterSignup({ className, variant = "light", source: fallbac
         <Button
           type="submit"
           disabled={status === "loading"}
-          aria-label="Subscribe to newsletter"
+          aria-label={cta === "Subscribe" ? "Subscribe to newsletter" : `${cta}: this week's events by email`}
           className={
             isDark
               ? "h-11 bg-brand-gold text-[#1A2A22] hover:bg-brand-gold/90"
@@ -148,7 +150,7 @@ export function NewsletterSignup({ className, variant = "light", source: fallbac
           {status === "loading" ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            "Subscribe"
+            cta
           )}
         </Button>
       </div>

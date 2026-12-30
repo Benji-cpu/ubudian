@@ -13,6 +13,18 @@ vi.mock("@/lib/email", () => ({
   sendTransactionalEmail: vi.fn().mockResolvedValue(true),
 }));
 
+const mockWeek = vi.fn();
+vi.mock("@/lib/email/welcome-email", () => ({ buildWelcomeWeek: (...a: unknown[]) => mockWeek(...a) }));
+
+// Run what the route defers until after the response straight away, and let a test wait for it.
+let deferred: Promise<unknown> = Promise.resolve();
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (fn: () => Promise<unknown>) => {
+    deferred = fn();
+  },
+}));
+
 // The welcome email carries a signed unsubscribe link.
 vi.stubEnv("EMAIL_UNSUB_SECRET", "test-secret");
 
@@ -22,6 +34,7 @@ vi.mock("@/lib/rate-limit", () => ({
 }));
 
 import { POST } from "../route";
+import { sendTransactionalEmail } from "@/lib/email";
 
 function makeRequest(body: Record<string, unknown>) {
   return new Request("http://localhost/api/newsletter/subscribe", {
@@ -34,6 +47,7 @@ function makeRequest(body: Record<string, unknown>) {
 describe("POST /api/newsletter/subscribe", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockWeek.mockResolvedValue({ subject: "The week", html: "<p>week</p>" });
     mockFrom.mockImplementation(() => ({
       upsert: () => Promise.resolve({ data: null, error: null }),
       update: () => ({
@@ -66,5 +80,26 @@ describe("POST /api/newsletter/subscribe", () => {
 
     const res = await POST(makeRequest({ email: "test@example.com" }));
     expect(res.status).toBe(500);
+  });
+
+  it("sends the week's events straight away, with the deals only for a deals sign-up", async () => {
+    await POST(makeRequest({ email: "test@example.com", source: "event" }));
+    await deferred;
+    expect(mockWeek.mock.calls[0][1].withDeals).toBe(false);
+    expect(vi.mocked(sendTransactionalEmail).mock.calls[0].slice(0, 3)).toEqual(["test@example.com", "The week", "<p>week</p>"]);
+
+    await POST(makeRequest({ email: "test@example.com", source: "deals_top" }));
+    await deferred;
+    expect(mockWeek.mock.calls[1][1].withDeals).toBe(true);
+  });
+
+  it.each([
+    ["there is nothing to list", () => mockWeek.mockResolvedValue(null)],
+    ["the week can't be built", () => mockWeek.mockRejectedValue(new Error("down"))],
+  ])("still sends the plain welcome when %s", async (_name, arrange) => {
+    arrange();
+    await POST(makeRequest({ email: "test@example.com" }));
+    await deferred;
+    expect(vi.mocked(sendTransactionalEmail).mock.calls[0][1]).toBe("Welcome to The Ubudian!");
   });
 });

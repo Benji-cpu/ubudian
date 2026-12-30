@@ -30,11 +30,11 @@ export default function EventsNotFound() {
         </Link>
       </div>
       <div className="mt-10 rounded-lg border border-brand-gold/30 bg-brand-gold/10 px-4 py-5">
-        <p className="font-medium text-foreground">Hear before the next one</p>
+        <p className="font-medium text-foreground">See what else is on</p>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          Our pick of Ubud&apos;s events, by email every Wednesday. Free.
+          Get a short list for the next seven days by email now, then a new one every Wednesday. Free.
         </p>
-        <NewsletterSignup source="event_past" className="mt-3 sm:max-w-sm" />
+        <NewsletterSignup source="event_past" cta="Send my list" className="mt-3 sm:max-w-sm" />
       </div>
     </div>
   );

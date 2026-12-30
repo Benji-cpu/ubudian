@@ -183,10 +183,10 @@ export default async function HubPage({
         <section className="mt-14 rounded-xl border border-brand-gold/20 px-4 py-10 text-center">
           <div className="mx-auto max-w-xl">
             <h2 className="font-serif text-2xl text-brand-deep-green dark:text-brand-gold">
-              Get the free weekly email: what&apos;s on in Ubud
+              The week ahead in Ubud, by email
             </h2>
-            <p className="mt-2 text-sm text-muted-foreground">One short email. Free. Unsubscribe any time.</p>
-            <NewsletterSignup source="hub" className="mx-auto mt-6 max-w-md" />
+            <p className="mt-2 text-sm text-muted-foreground">A short list for the next seven days as soon as you sign up, then a new one every Wednesday. Free.</p>
+            <NewsletterSignup source="hub" cta="Send my list" className="mx-auto mt-6 max-w-md" />
           </div>
         </section>
 

@@ -52,7 +52,7 @@ export default async function NewsletterPage() {
             source="newsletter_page"
             className="mx-auto mt-8 max-w-md text-left"
           />
-          <p className="mt-3 text-sm text-brand-off-white/60">One email a week. Unsubscribe in one tap.</p>
+          <p className="mt-3 text-sm text-brand-off-white/60">This week&apos;s events as soon as you sign up, then one email a week. Unsubscribe in one tap.</p>
         </div>
       </section>
 

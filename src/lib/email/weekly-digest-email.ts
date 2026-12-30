@@ -162,6 +162,8 @@ export function buildWeeklyDigestEmailHtml(opts: {
   deals?: Special[];
   /** The events desk's picks for the week, each with a one-line why. Empty/absent = today's layout. */
   picks?: { event: Event; why: string }[];
+  /** How many events follow the picks. Default 3: the weekly issue stays short. */
+  alsoOnLimit?: number;
   /** Events the opener names (eventsNamedIn over the whole week): always listed, and linked in the note. */
   named?: Event[];
   /** Komang's hand-written opener for the week (digests/opener-<date>.txt). Absent = a factual line built from the events. */
@@ -178,7 +180,7 @@ export function buildWeeklyDigestEmailHtml(opts: {
   const extraIds = new Set(extra.map((e) => e.id));
   const others = [...extra, ...allEvents.filter((e) => !pickIds.has(e.id) && !extraIds.has(e.id))];
   const events = others
-    .slice(0, picks.length > 0 ? Math.max(ALSO_ON_LIMIT, extra.length) : Math.max(allEvents.length, extra.length))
+    .slice(0, picks.length > 0 ? Math.max(opts.alsoOnLimit ?? ALSO_ON_LIMIT, extra.length) : Math.max(allEvents.length, extra.length))
     .sort(byWhen);
   const withDeals = deals.length > 0;
   const a = archetype ? ARCHETYPES[archetype] : null;

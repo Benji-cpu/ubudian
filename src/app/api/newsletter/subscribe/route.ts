@@ -6,7 +6,8 @@ import { newsletterWelcome } from "@/lib/email-templates";
 import { unsubscribeUrl } from "@/lib/email/unsubscribe";
 import { SITE_URL } from "@/lib/constants";
 import { isNewsletterSource } from "@/lib/newsletter-source";
-import { NextResponse } from "next/server";
+import { buildWelcomeWeek } from "@/lib/email/welcome-email";
+import { after, NextResponse } from "next/server";
 import type { ArchetypeId } from "@/types";
 
 const VALID_ARCHETYPES: ArchetypeId[] = ["seeker", "explorer", "creative", "connector", "epicurean"];
@@ -77,14 +78,25 @@ export async function POST(request: Request) {
     // The weekly digest skips opted-out profiles; this sign-up overrides an old opt-out.
     await supabase.from("profiles").update({ email_opt_out: false }).eq("email", normalizedEmail);
 
-    // Fire-and-forget welcome email
+    // The week's events now, as the sign-up box promises. after() keeps the function alive until
+    // it has gone; a bare promise could be cut off once the response is sent.
     const unsubUrl = unsubscribeUrl(normalizedEmail, SITE_URL);
-    sendTransactionalEmail(
-      normalizedEmail,
-      "Welcome to The Ubudian!",
-      newsletterWelcome(unsubUrl),
-      { unsubUrl, from: NEWSLETTER_FROM }
-    );
+    after(async () => {
+      const week = await buildWelcomeWeek(supabase, {
+        siteUrl: SITE_URL,
+        unsubUrl,
+        withDeals: validSource.startsWith("deal"),
+      }).catch((err) => {
+        console.error("[welcome] could not build the week:", err);
+        return null;
+      });
+      await sendTransactionalEmail(
+        normalizedEmail,
+        week?.subject ?? "Welcome to The Ubudian!",
+        week?.html ?? newsletterWelcome(unsubUrl),
+        { unsubUrl, from: NEWSLETTER_FROM }
+      );
+    });
 
     return NextResponse.json({ success: true });
   } catch {
