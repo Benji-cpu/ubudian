@@ -1,6 +1,8 @@
+import { requireAdmin } from "@/lib/auth";
 import { JourneyForm } from "@/components/admin/journey-form";
 
-export default function NewJourneyPage() {
+export default async function NewJourneyPage() {
+  await requireAdmin();
   return (
     <div>
       <h1 className="text-3xl font-bold">New Journey</h1>

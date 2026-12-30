@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ interface WahaChat {
 }
 
 export default async function AdminSourcesPage() {
+  await requireAdmin();
   const supabase = await createClient();
 
   // Parallel fetch all data needed for the three tabs

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { GuideForm } from "@/components/admin/guide-form";
@@ -8,6 +9,7 @@ interface EditGuidePageProps {
 }
 
 export default async function EditGuidePage({ params }: EditGuidePageProps) {
+  await requireAdmin();
   const { id } = await params;
   const supabase = await createClient();
   const { data } = await supabase

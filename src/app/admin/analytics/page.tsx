@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AudienceSection } from "@/components/admin/analytics/audience-section";
 import { EngagementSection } from "@/components/admin/analytics/engagement-section";
@@ -15,6 +16,7 @@ type SavedRow = { entity_id: string; title: string; slug: string; saves: number 
 type NamedCount = { archetype?: string; source?: string; count: number | string };
 
 export default async function AdminAnalytics() {
+  await requireAdmin();
   const supabase = await createClient();
   const now = new Date();
   const iso30 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();

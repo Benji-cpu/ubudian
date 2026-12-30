@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import type { Journey } from "@/types";
 
 export default async function AdminJourneysPage() {
+  await requireAdmin();
   const supabase = await createClient();
   const { data } = await supabase
     .from("journeys")

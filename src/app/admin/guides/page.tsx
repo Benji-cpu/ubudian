@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { format } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,7 @@ const tierLabel = {
 } as const;
 
 export default async function AdminGuidesPage() {
+  await requireAdmin();
   const supabase = await createClient();
   const { data } = await supabase
     .from("guides")

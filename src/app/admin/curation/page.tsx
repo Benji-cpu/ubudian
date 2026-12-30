@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MarkdownContent } from "@/components/content/markdown-content";
@@ -15,6 +16,7 @@ function thirtyDaysAgo(): string {
 }
 
 export default async function CurationPage() {
+  await requireAdmin();
   const supabase = createAdminClient();
   const since = thirtyDaysAgo();
   const [picks, signalsRes, suggRes, reportsRes] = await Promise.all([

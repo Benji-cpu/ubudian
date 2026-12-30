@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { getCurrentProfile } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { AdminSidebar, AdminMobileNav } from "@/components/admin/admin-sidebar";
 
 export default async function AdminLayout({
@@ -7,11 +6,7 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const profile = await getCurrentProfile();
-
-  if (!profile || profile.role !== "admin") {
-    redirect("/");
-  }
+  await requireAdmin();
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)]">

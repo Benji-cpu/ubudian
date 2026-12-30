@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { format } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
@@ -246,6 +247,7 @@ function EventTable({ items, trustedMap, sourceMap }: { items: EventWithChatName
 }
 
 export default async function AdminEventsPage() {
+  await requireAdmin();
   const supabase = await createClient();
 
   const [{ data: events }, { data: trusted }, { data: sources }] = await Promise.all([

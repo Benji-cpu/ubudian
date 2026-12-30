@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
@@ -19,6 +20,7 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 export default async function AdminPlacesPage() {
+  await requireAdmin();
   const supabase = await createClient();
   const { data } = await supabase
     .from("places")

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
@@ -6,6 +7,7 @@ import { Plus, Eye, EyeOff } from "lucide-react";
 import type { Practitioner } from "@/types";
 
 export default async function AdminPractitionersPage() {
+  await requireAdmin();
   const supabase = await createClient();
   const { data } = await supabase
     .from("practitioners")

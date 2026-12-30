@@ -1,6 +1,8 @@
+import { requireAdmin } from "@/lib/auth";
 import { EventForm } from "@/components/admin/event-form";
 
-export default function NewEventPage() {
+export default async function NewEventPage() {
+  await requireAdmin();
   return (
     <div>
       <h1 className="text-3xl font-bold">New Event</h1>

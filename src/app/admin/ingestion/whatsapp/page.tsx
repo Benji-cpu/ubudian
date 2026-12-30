@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ interface WahaChat {
 }
 
 export default async function WhatsAppIngestionPage() {
+  await requireAdmin();
   const supabase = await createClient();
 
   // Check env vars (existence only, never values)

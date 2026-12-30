@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { queryWithRetry } from "@/lib/supabase/retry";
@@ -20,6 +21,7 @@ export const metadata: Metadata = { title: "WhatsApp channel | Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminWhatsAppPage() {
+  await requireAdmin();
   const bali = nowInBali();
   const supabase = await createClient();
   const [specials, { data, error }] = await Promise.all([

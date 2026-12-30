@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { Sparkles, Users, Building, Map } from "lucide-react";
  * 2026-09-15. The public product is /retreats (the `journeys` table).
  */
 export default async function AdminRetreatsPage() {
+  await requireAdmin();
   const supabase = await createClient();
   const [journeys, practitioners, partners, places] = await Promise.all([
     supabase.from("journeys").select("id", { count: "exact", head: true }),

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/site-settings";
 import { SettingsForm } from "./settings-form";
 
@@ -6,6 +7,7 @@ export const metadata = {
 };
 
 export default async function AdminSettingsPage() {
+  await requireAdmin();
   const settings = await getSiteSettings();
 
   return (

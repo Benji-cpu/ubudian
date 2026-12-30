@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -11,6 +12,7 @@ interface EditJourneyPageProps {
 }
 
 export default async function EditJourneyPage({ params }: EditJourneyPageProps) {
+  await requireAdmin();
   const { id } = await params;
   const supabase = await createClient();
   const { data } = await supabase

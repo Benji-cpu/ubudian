@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +15,7 @@ interface BookingDetailPageProps {
 }
 
 export default async function BookingDetailPage({ params }: BookingDetailPageProps) {
+  await requireAdmin();
   const { id } = await params;
   const supabase = await createClient();
 

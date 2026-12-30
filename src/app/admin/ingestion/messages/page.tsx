@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ export default async function RawMessagesPage({
 }: {
   searchParams: Promise<{ status?: string; source?: string }>;
 }) {
+  await requireAdmin();
   const params = await searchParams;
   const supabase = await createClient();
 

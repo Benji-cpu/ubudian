@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ChannelHealthCards } from "@/components/admin/dashboard/channel-health-cards";
 import { MetricsRow } from "@/components/admin/dashboard/metrics-row";
@@ -10,6 +11,7 @@ import { formatDistanceToNow } from "date-fns";
 export const revalidate = 60;
 
 export default async function AdminDashboard() {
+  await requireAdmin();
   const supabase = await createClient();
   const now = new Date();
   const twentyFourHoursAgo = new Date(

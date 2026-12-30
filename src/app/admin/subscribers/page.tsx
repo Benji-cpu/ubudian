@@ -1,5 +1,7 @@
+import { requireAdmin } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
-export default function SubscribersPage() {
+export default async function SubscribersPage() {
+  await requireAdmin();
   redirect("/admin/community");
 }

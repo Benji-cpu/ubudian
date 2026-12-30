@@ -1,6 +1,8 @@
+import { requireAdmin } from "@/lib/auth";
 import { SourceForm } from "@/components/admin/ingestion/source-form";
 
-export default function NewSourcePage() {
+export default async function NewSourcePage() {
+  await requireAdmin();
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Add Event Source</h1>

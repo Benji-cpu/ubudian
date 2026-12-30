@@ -1,5 +1,7 @@
+import { requireAdmin } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
-export default function BookingsPage() {
+export default async function BookingsPage() {
+  await requireAdmin();
   redirect("/admin/commerce");
 }

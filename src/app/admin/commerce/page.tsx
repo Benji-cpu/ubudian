@@ -1,8 +1,10 @@
+import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { BookingsList } from "@/components/admin/commerce/bookings-list";
 import type { BookingWithTour } from "@/components/admin/commerce/bookings-list";
 
 export default async function AdminCommercePage() {
+  await requireAdmin();
   const supabase = await createClient();
 
   const { data } = await supabase

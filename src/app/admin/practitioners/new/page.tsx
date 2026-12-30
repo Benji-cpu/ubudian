@@ -1,6 +1,8 @@
+import { requireAdmin } from "@/lib/auth";
 import { PractitionerForm } from "@/components/admin/practitioner-form";
 
-export default function NewPractitionerPage() {
+export default async function NewPractitionerPage() {
+  await requireAdmin();
   return (
     <div>
       <div className="mb-8">

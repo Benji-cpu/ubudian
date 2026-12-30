@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { MobileCardField } from "@/components/admin/mobile-card-field";
 import type { UnresolvedVenue } from "@/types";
 
 export default async function UnresolvedVenuesPage() {
+  await requireAdmin();
   const supabase = await createClient();
 
   const { data } = await supabase

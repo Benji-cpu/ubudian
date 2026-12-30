@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PartnerForm } from "@/components/admin/partner-form";
@@ -8,6 +9,7 @@ interface PageProps {
 }
 
 export default async function EditPartnerPage({ params }: PageProps) {
+  await requireAdmin();
   const { id } = await params;
   const supabase = await createClient();
   const { data } = await supabase.from("partners").select("*").eq("id", id).maybeSingle();

@@ -1,6 +1,8 @@
+import { requireAdmin } from "@/lib/auth";
 import { PartnerForm } from "@/components/admin/partner-form";
 
-export default function NewPartnerPage() {
+export default async function NewPartnerPage() {
+  await requireAdmin();
   return (
     <div>
       <div className="mb-8">

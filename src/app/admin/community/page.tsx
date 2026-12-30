@@ -1,8 +1,10 @@
+import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { CommunityTabs } from "@/components/admin/community/community-tabs";
 import type { NewsletterSubscriber, TrustedSubmitter, Feedback } from "@/types";
 
 export default async function AdminCommunityPage() {
+  await requireAdmin();
   const supabase = await createClient();
 
   const [subscribersRes, submittersRes, feedbackRes] = await Promise.all([

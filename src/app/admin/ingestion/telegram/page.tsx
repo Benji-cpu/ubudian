@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,7 @@ function EnvBadge({ name, isSet }: { name: string; isSet: boolean }) {
 }
 
 export default async function TelegramIngestionPage() {
+  await requireAdmin();
   const supabase = await createClient();
 
   // Check env vars (existence only, never values)

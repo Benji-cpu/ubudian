@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
 import type { Profile } from "@/types";
 
 /**
@@ -55,3 +57,13 @@ export async function isAdmin(): Promise<boolean> {
   const profile = await getCurrentProfile();
   return profile?.role === "admin";
 }
+
+/**
+ * First line of every /admin page: sends anyone who isn't an admin home. The
+ * layout and middleware check too, but a page must not rely on them: Next can
+ * render a page without re-running its layout. Cached per request, so the
+ * layout and the page share one profile lookup.
+ */
+export const requireAdmin = cache(async (): Promise<void> => {
+  if (!(await isAdmin())) redirect("/");
+});

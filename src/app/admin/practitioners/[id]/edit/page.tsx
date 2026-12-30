@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PractitionerForm } from "@/components/admin/practitioner-form";
@@ -8,6 +9,7 @@ interface PageProps {
 }
 
 export default async function EditPractitionerPage({ params }: PageProps) {
+  await requireAdmin();
   const { id } = await params;
   const supabase = await createClient();
   const { data } = await supabase

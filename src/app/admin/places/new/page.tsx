@@ -1,6 +1,8 @@
+import { requireAdmin } from "@/lib/auth";
 import { PlaceForm } from "@/components/admin/place-form";
 
-export default function NewPlacePage() {
+export default async function NewPlacePage() {
+  await requireAdmin();
   return (
     <div>
       <div className="mb-8">

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import { TriggerRunButton } from "@/components/admin/ingestion/trigger-run-butto
 import type { EventSource } from "@/types";
 
 export default async function SourcesPage() {
+  await requireAdmin();
   const supabase = await createClient();
 
   const { data: sources } = await supabase
