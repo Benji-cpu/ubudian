@@ -1,3 +1,4 @@
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -10,6 +11,7 @@ import { EventGridCard } from "@/components/events/event-grid-card";
 import { TimetableSubscribe } from "@/components/events/timetable";
 import { stripEmbeddings } from "@/lib/events/strip-embedding";
 import { visibleListings } from "@/lib/events/listing-checks";
+import { venueDescription } from "@/lib/events/venue-description";
 import { formatRecurrenceRule, parseRecurrenceRule, daysOfWeekArray } from "@/lib/recurrence";
 import { formatEventTime } from "@/lib/utils";
 import { nowInBali } from "@/lib/events/bali-time";
@@ -36,6 +38,22 @@ export function generateStaticParams() {
   return HUBS.map((h) => ({ hubSlug: h.slug }));
 }
 
+/** One read per request, shared by the page and its metadata. */
+const hubEvents = cache(async (slug: string): Promise<{ today: string; events: Event[] }> => {
+  const today = nowInBali().dateStr;
+  const hub = getHub(slug);
+  if (!hub) return { today, events: [] };
+  const base = createAdminClient().from("events").select(VISITOR_EVENT_COLUMNS).eq("status", "approved");
+  const matched = isVenueHub(hub)
+    ? base.in("venue_name", hub.venueNames ?? [])
+    : base.overlaps("vibe_tags", hub.vibeTags);
+  const { data } = await matched
+    .or(`start_date.gte.${today},is_recurring.eq.true`)
+    .order("start_date", { ascending: true })
+    .limit(80);
+  return { today, events: visibleListings(stripEmbeddings((data ?? []) as Event[])) };
+});
+
 export async function generateMetadata({
   params,
 }: {
@@ -44,13 +62,16 @@ export async function generateMetadata({
   const { hubSlug } = await params;
   const hub = getHub(hubSlug);
   if (!hub) return {};
+  const { today, events } = await hubEvents(hub.slug);
+  const description =
+    (isVenueHub(hub) && venueDescription(hub.venueNames![0], events, today)) || hub.metaDescription;
   return {
     title: hub.title,
-    description: hub.metaDescription,
+    description,
     alternates: { canonical: `${SITE_URL}/${hub.slug}` },
     openGraph: {
       title: `${hub.title} | The Ubudian`,
-      description: hub.metaDescription,
+      description,
       url: `${SITE_URL}/${hub.slug}`,
     },
   };
@@ -65,18 +86,7 @@ export default async function HubPage({
   const hub = getHub(hubSlug);
   if (!hub) notFound();
 
-  const today = nowInBali().dateStr;
-  const supabase = createAdminClient();
-  const base = supabase.from("events").select(VISITOR_EVENT_COLUMNS).eq("status", "approved");
-  const matched = isVenueHub(hub)
-    ? base.in("venue_name", hub.venueNames ?? [])
-    : base.overlaps("vibe_tags", hub.vibeTags);
-  const { data } = await matched
-    .or(`start_date.gte.${today},is_recurring.eq.true`)
-    .order("start_date", { ascending: true })
-    .limit(80);
-
-  const events = visibleListings(stripEmbeddings((data ?? []) as Event[]));
+  const { today, events } = await hubEvents(hub.slug);
 
   const weekly = events
     .filter((e) => e.is_recurring && e.recurrence_rule)
