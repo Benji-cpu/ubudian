@@ -3,6 +3,7 @@
  * Wednesday (Bali) for the Wednesday–Tuesday week, each with a one-line why.
  * Shown at the top of /events and meant for the Wednesday email.
  */
+import { VISITOR_EVENT_COLUMNS } from "@/lib/events/columns";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Event } from "@/types";
 import { nowInBali } from "@/lib/events/bali-time";
@@ -39,7 +40,7 @@ export async function getWeekPicks(supabase: SupabaseClient, now: Date = new Dat
   const weekStart = weekStartFor(today);
   const { data, error } = await supabase
     .from("event_picks")
-    .select("rank, why, event:events(*)")
+    .select(`rank, why, event:events(${VISITOR_EVENT_COLUMNS})` as "rank, why, event:events(*)")
     .eq("week_start", weekStart)
     .order("rank", { ascending: true });
   if (error || !data) return [];

@@ -73,3 +73,21 @@ export const EVENT_COLUMNS = [
   // The client has no generated table types; a plain string would type every
   // row as a parse error.
 ].join(", ") as "*";
+
+/**
+ * Columns a visitor's browser must never receive: who submitted the event, why it
+ * was turned down, and the raw message it came from. Event rows are handed whole to
+ * client components, so anything selected ends up in the page source (on 1 Jan 2027
+ * two submitters' email addresses were in /events).
+ */
+export const PRIVATE_EVENT_COLUMNS = [
+  "submitted_by_email",
+  "rejection_reason",
+  "raw_message_id",
+  "raw_text_snippet",
+] as const;
+
+/** EVENT_COLUMNS without the private ones. Use this on every public page. */
+export const VISITOR_EVENT_COLUMNS = EVENT_COLUMNS.split(", ")
+  .filter((c) => !(PRIVATE_EVENT_COLUMNS as readonly string[]).includes(c))
+  .join(", ") as "*";

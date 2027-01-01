@@ -15,7 +15,7 @@ import { formatEventTime } from "@/lib/utils";
 import { nowInBali } from "@/lib/events/bali-time";
 import { SITE_URL } from "@/lib/constants";
 import type { Event } from "@/types";
-import { EVENT_COLUMNS } from "@/lib/events/columns";
+import { VISITOR_EVENT_COLUMNS } from "@/lib/events/columns";
 
 // ISR: regenerate at most hourly — fresh enough for an agenda, static for SEO.
 export const revalidate = 3600;
@@ -67,7 +67,7 @@ export default async function HubPage({
 
   const today = nowInBali().dateStr;
   const supabase = createAdminClient();
-  const base = supabase.from("events").select(EVENT_COLUMNS).eq("status", "approved");
+  const base = supabase.from("events").select(VISITOR_EVENT_COLUMNS).eq("status", "approved");
   const matched = isVenueHub(hub)
     ? base.in("venue_name", hub.venueNames ?? [])
     : base.overlaps("vibe_tags", hub.vibeTags);

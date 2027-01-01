@@ -31,7 +31,7 @@ import { WeekPicks } from "@/components/events/week-picks";
 import { SuggestSource } from "@/components/events/suggest-source";
 import { getWeekPicks, type WeekPick } from "@/lib/events/picks";
 import type { ArchetypeId, Event, QuizResultRecord } from "@/types";
-import { EVENT_COLUMNS } from "@/lib/events/columns";
+import { VISITOR_EVENT_COLUMNS } from "@/lib/events/columns";
 import { cachedRead, CACHE_TAGS } from "@/lib/cached-read";
 
 const VIEWS_USING_OWN_VIEWPORT = new Set(["calendar", "week"]);
@@ -84,7 +84,7 @@ function buildEventsQuery(
   today: string
 ) {
   const sortByNewest = params.sort === "newest";
-  let query = client.from("events").select(EVENT_COLUMNS).eq("status", "approved");
+  let query = client.from("events").select(VISITOR_EVENT_COLUMNS).eq("status", "approved");
   // For "newest" we can sort DB-side on created_at — recurring rolling
   // doesn't move the row's authored timestamp. For "date" (default) we
   // sort client-side after roll-forward; the DB's `start_date` column is
@@ -177,7 +177,7 @@ const readEventListRows = cachedRead(
     if (error) throw new Error(error.message);
     return (data ?? []) as unknown as Event[];
   },
-  "events-list-v1",
+  "events-list-v2",
   { seconds: 900, tag: CACHE_TAGS.events }
 );
 

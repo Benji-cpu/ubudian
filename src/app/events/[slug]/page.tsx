@@ -37,7 +37,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import type { Event } from "@/types";
-import { EVENT_COLUMNS } from "@/lib/events/columns";
+import { PRIVATE_EVENT_COLUMNS, VISITOR_EVENT_COLUMNS } from "@/lib/events/columns";
 import { cachedRead, CACHE_TAGS } from "@/lib/cached-read";
 import { WeeklyDeals } from "@/components/specials/weekly-deals";
 
@@ -116,6 +116,7 @@ const readEventPage = cachedRead(
     const queryEmbedding = (row as Record<string, unknown>).embedding ?? null;
     const event = { ...(row as Record<string, unknown>) };
     delete event.embedding;
+    for (const column of PRIVATE_EVENT_COLUMNS) delete event[column];
     const e = event as unknown as Event;
 
     // rolledForward moves recurring rows to their next date but passes one-offs
@@ -139,7 +140,7 @@ const readEventPage = cachedRead(
       if (ids.length > 0) {
         const { data: rel } = await supabase
           .from("events")
-          .select(EVENT_COLUMNS)
+          .select(VISITOR_EVENT_COLUMNS)
           .in("id", ids)
           .eq("status", "approved");
         const order = new Map(ids.map((id, i) => [id, i] as const));
@@ -156,7 +157,7 @@ const readEventPage = cachedRead(
     if (related.length === 0) {
       const { data: relatedEvents, error: relatedError } = await supabase
         .from("events")
-        .select(EVENT_COLUMNS)
+        .select(VISITOR_EVENT_COLUMNS)
         .eq("status", "approved")
         .eq("category", e.category)
         .neq("id", e.id)
@@ -169,7 +170,7 @@ const readEventPage = cachedRead(
 
     return { event: e, related };
   },
-  "event-page-v1",
+  "event-page-v2",
   { seconds: 900, tag: CACHE_TAGS.events }
 );
 
@@ -225,7 +226,7 @@ export default async function EventPage({ params }: EventPageProps) {
   const listings = isPast ? [] : await getPublicListings();
   const nowLinks = isPast
     ? [
-        // vibe_tags is selected (EVENT_COLUMNS) but not on the Event type.
+        // vibe_tags is selected (VISITOR_EVENT_COLUMNS) but not on the Event type.
         ...hubsForVibeTags((e as Event & { vibe_tags?: string[] | null }).vibe_tags),
         ...hubsForVenue(e.venue_name),
       ].slice(0, 3)
