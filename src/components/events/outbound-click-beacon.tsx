@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { getAnonId } from "@/lib/events/anon-id";
+import { announceKeen } from "@/components/events/after-tap-offer";
 
 /**
  * Counts clicks on this event's ticket, source and organiser links (once a
@@ -17,6 +18,7 @@ export function OutboundClickBeacon({ eventId, hrefs }: { eventId: string; hrefs
       if (!a) return;
       const href = a.href.replace(/\/$/, "");
       if (!targets.some((t) => href === t || href.startsWith(`${t}?`))) return;
+      announceKeen();
       const anonId = getAnonId();
       if (!anonId) return;
       const body = JSON.stringify({ event_id: eventId, kind: "ticket_click", anon_id: anonId });

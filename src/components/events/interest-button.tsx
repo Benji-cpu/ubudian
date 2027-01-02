@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getAnonId } from "@/lib/events/anon-id";
+import { announceKeen } from "@/components/events/after-tap-offer";
 
 /** Below this, a count reads as "nobody's going", so it isn't shown. */
 const SHOW_COUNT_FROM = 3;
@@ -30,6 +31,7 @@ export function InterestButton({ eventId, initialCount }: { eventId: string; ini
     const next = !on;
     setOn(next);
     setBusy(true);
+    if (next) announceKeen();
     try {
       localStorage.setItem(key, next ? "1" : "0");
     } catch {}

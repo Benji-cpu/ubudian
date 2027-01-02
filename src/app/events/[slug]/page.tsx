@@ -20,6 +20,7 @@ import { NewsletterSignup } from "@/components/layout/newsletter-signup";
 import { FacilitatorCard } from "@/components/events/facilitator-card";
 import { ViewerSaveEventButton } from "@/components/dashboard/viewer-save-event-button";
 import { InterestButton } from "@/components/events/interest-button";
+import { AfterTapOffer } from "@/components/events/after-tap-offer";
 import { OutboundClickBeacon } from "@/components/events/outbound-click-beacon";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Button } from "@/components/ui/button";
@@ -294,6 +295,7 @@ export default async function EventPage({ params }: EventPageProps) {
           <>
             <HowToGetIn event={e} />
             <InterestButton eventId={e.id} initialCount={interestCount} />
+            <AfterTapOffer />
           </>
         )}
         <OutboundClickBeacon eventId={e.id} hrefs={trackedHrefs} />
